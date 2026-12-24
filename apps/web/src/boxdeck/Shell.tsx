@@ -1,10 +1,11 @@
+import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { JarvisButton } from "./Jarvis";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { BrainIcon, MessagesSquareIcon, ServerIcon, ChartNoAxesColumnIcon } from "lucide-react";
 import "./shell.css";
 
-const screens = ["/mind", "/machines", "/limits"] as const;
+const screens = ["/mind", "/machines", "/limits", "/reviews"] as const;
 export function isDeck(path: string) {
   return screens.some((to) => path === to || path === to + "/");
 }
@@ -14,6 +15,7 @@ export function DeckBar() {
   const tabs = [
     { to: "/mind", label: gt`Mind`, icon: BrainIcon },
     { to: "/", label: gt`Work`, icon: MessagesSquareIcon },
+    { to: "/reviews", label: gt`Reviews`, icon: PullRequestGlyph.pullRequest },
     { to: "/machines", label: gt`Machines`, icon: ServerIcon },
     { to: "/limits", label: gt`Usage`, icon: ChartNoAxesColumnIcon },
   ] as const;

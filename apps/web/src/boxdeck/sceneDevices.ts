@@ -2,28 +2,11 @@ import type { Detail, Device } from "./Fleet";
 import { deck } from "./data";
 
 export function sceneDevice(m: Device, detail?: Detail) {
-  const known = m.measured && m.online;
   return {
-    name: m.name,
-    ok: m.online,
-    ...(m.lastSeen ? { since: new Date(m.lastSeen).toISOString() } : {}),
-    health: known
-      ? {
-          cpu: m.cpuPct ?? undefined,
-          memTotal: m.memTotal ?? undefined,
-          memUsed: m.memUsed ?? undefined,
-          diskTotal: m.diskTotal ?? undefined,
-          diskUsed: m.diskUsed ?? undefined,
-          uptime: m.uptime ?? undefined,
-          diskPct: m.diskTotal && m.diskUsed != null ? (100 * m.diskUsed) / m.diskTotal : undefined,
-        }
-      : {},
-    processes: detail?.processes?.map((p) => ({
-      ...p,
-      cwd: p.folder,
-      tags: p.kind ? [p.kind] : [],
-    })),
-    listeners: detail?.ports ?? undefined,
+    ...m,
+    processes: detail?.processes,
+    ports: detail?.ports,
+    containers: detail?.containers,
   };
 }
 

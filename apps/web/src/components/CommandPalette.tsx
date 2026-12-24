@@ -2153,6 +2153,7 @@ function OpenCommandPaletteDialog(props: {
   for (const [to, title, terms] of [
     ["/mind", gt`Open Mind`, ["agents", "mind", "boxdeck"]],
     ["/machines", gt`Open machines`, ["ports", "docker", "processes", "services", "machines"]],
+    ["/reviews", gt`Open reviews`, ["reviews", "queue", "reviewer"]],
     ["/limits", gt`Open account limits`, ["limits", "pace", "usage", "cost"]],
   ] as const) {
     actionItems.push({

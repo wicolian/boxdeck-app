@@ -1,3 +1,5 @@
+import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { useReviews, type Review } from "./reviewData";
 import { JarvisButton } from "./Jarvis";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
@@ -48,6 +50,7 @@ function loadScene(): Promise<Module> {
   return import(/* @vite-ignore */ url);
 }
 function Sky({
+  reviews,
   machines,
   data,
   live,
@@ -55,6 +58,7 @@ function Sky({
   shape,
   focus,
 }: {
+  reviews: Review[] | undefined;
   machines: Device[] | undefined;
   data: MindData;
   live?: Live | undefined;
@@ -69,6 +73,15 @@ function Sky({
   const open = useThreadOpener();
   const navigate = useNavigate();
   const pick = useEffectEvent((id: string) => {
+    const review = reviews?.find(
+      (r) =>
+        r.state === "reviewing" &&
+        r.threadId === (shape === "galaxy" && id.startsWith("agent:") ? id.slice(6) : id),
+    );
+    if (review) {
+      void navigate({ to: "/reviews", hash: encodeURIComponent(review.id) });
+      return;
+    }
     if (shape !== "galaxy") {
       open(id);
       return;
@@ -82,8 +95,8 @@ function Sky({
       open(id);
       return;
     }
-    const name = process ? decodeURIComponent(process[1] ?? "") : id.slice(8);
-    const candidates = machines?.filter((m) => m.name === name);
+    const machineId = process ? decodeURIComponent(process[1] ?? "") : id.slice(8);
+    const candidates = machines?.filter((m) => m.id === machineId);
     const target = candidates?.length === 1 ? candidates[0] : undefined;
     if (!target) return;
     if (process)
@@ -185,6 +198,9 @@ export function Mind() {
   const live = useDeck<Live>("mind/live", 2000);
   const limits = useDeck<Limits>("limits", 60000);
   const machines = useFleet();
+  const reviewIndex = useReviews();
+  const reviews = reviewIndex.data?.enabled ? reviewIndex.data : undefined;
+  const needCount = reviews?.needsYou;
   const [list, setList] = useState(false);
   const [query, setQuery] = useState("");
   const hash = useLocation({ select: (l) => l.hash });
@@ -228,15 +244,14 @@ export function Mind() {
       <section data-bd-sky="">
         {data?.threads.length && visible ? (
           <Sky
+            reviews={reviews?.reviews}
             machines={machines.data?.machines}
             data={data}
             live={current}
             limits={limits.data}
             shape={shape[0]}
             focus={
-              selected
-                ? "machine:" + selected.name
-                : (results?.[0]?.id ?? waits[0]?.threadId ?? null)
+              selected ? "machine:" + selected.id : (results?.[0]?.id ?? waits[0]?.threadId ?? null)
             }
           />
         ) : (
@@ -284,6 +299,9 @@ export function Mind() {
           <button onClick={() => setList(true)}>
             {current ? gt`${{ count: running.length }} working` : gt`Find threads`}
           </button>
+          <Link data-bd-glyph="" to="/reviews" aria-label={gt`Reviews`}>
+            <PullRequestGlyph.pullRequest size={18} />
+          </Link>
           <Link data-bd-glyph="" to="/" hash="work" aria-label={gt`Work`} title={gt`Work`}>
             <MessagesSquareIcon size={18} />
           </Link>
@@ -317,6 +335,14 @@ export function Mind() {
         </aside>
       )}
       <div data-bd-notice="">
+        {!selected && needCount != null && needCount > 0 && (
+          <Link data-bd-amber="" className="inline-flex min-h-11 items-center" to="/reviews">
+            {needCount === 1
+              ? gt`1 review needs you`
+              : gt`${{ count: needCount }} reviews need you`}{" "}
+            ↗
+          </Link>
+        )}
         {live.error && <ReadState result={live} />}
         {history.error && <ReadState result={history} />}
         {current?.stale && (
