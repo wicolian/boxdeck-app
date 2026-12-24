@@ -4,7 +4,7 @@ import { useGT } from "gt-react";
 import { BrainIcon, MessagesSquareIcon, ServerIcon, ChartNoAxesColumnIcon } from "lucide-react";
 import "./shell.css";
 
-export const screens = ["/mind", "/machines", "/limits"] as const;
+const screens = ["/mind", "/machines", "/limits"] as const;
 export function isDeck(path: string) {
   return screens.some((to) => path === to || path === to + "/");
 }

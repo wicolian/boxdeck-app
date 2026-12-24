@@ -205,9 +205,11 @@ function Conversation({ close }: { close: () => void }) {
     <DialogPanel>
       <DialogTitle>{pending && !expiredNow ? gt`Confirm this action` : state}</DialogTitle>
       <DialogDescription>
-        {disclose
-          ? gt`ElevenLabs receives recordings and spoken replies. TypeSafe receives words and candidate labels. Boxdeck keeps no recordings on disk.`
-          : gt`Type a question or tap the microphone. Hold to talk and release to send.`}
+        {pending && !expiredNow
+          ? gt`Only confirm if this is what you asked for.`
+          : disclose
+            ? gt`ElevenLabs receives recordings and spoken replies. TypeSafe receives words and candidate labels. boxdeck keeps no recordings on disk.`
+            : gt`Type a question or tap the microphone. Hold to talk and release to send.`}
       </DialogDescription>
       <div className="my-4 grid gap-3" aria-live="polite">
         {heard && <p className="text-sm text-muted-foreground">{heard}</p>}
@@ -246,7 +248,7 @@ function Conversation({ close }: { close: () => void }) {
       </div>
       {pending && !expiredNow ? (
         <>
-          <p>{pending.summary}</p>
+          {pending.summary !== answer?.say && <p>{pending.summary}</p>}
           <div className="mt-4 flex gap-3">
             <Button variant="outline" onClick={() => send({ id: pending.id, yes: false })}>
               <T>Cancel</T>

@@ -40,6 +40,10 @@ type Module = {
   ) => Scene;
 };
 
+function loadScene(): Promise<Module> {
+  const url = new URL("/mind/mind-scene.js", window.location.href).href;
+  return import(/* @vite-ignore */ url);
+}
 function Sky({
   data,
   live,
@@ -68,8 +72,7 @@ function Sky({
     node.addEventListener("webglcontextlost", lost);
     let disposed = false;
     let instance: Scene | undefined;
-    const url = new URL("/mind/mind-scene.js", window.location.href).href;
-    void (import(/* @vite-ignore */ url) as Promise<Module>)
+    void loadScene()
       .then(({ create }) => {
         if (disposed) return;
         instance = create(node, {
@@ -118,7 +121,9 @@ function Sky({
           ? gt`3D unavailable. Open a thread from the list.`
           : !scene
             ? gt`Loading the scene…`
-            : gt`${{ count: data.counts.threads.toLocaleString() }} threads`}
+            : data.counts.threads === 1
+              ? gt`1 thread`
+              : gt`${{ count: data.counts.threads.toLocaleString() }} threads`}
         {!failed && scale > 1 ? " / " + gt`About ${{ scale }} steps per dot` : null}
       </small>
     </>

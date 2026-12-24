@@ -1,3 +1,4 @@
+import workletUrl from "./boxdeck-mic.js?url&no-inline";
 export async function record(signal: AbortSignal, level: (value: number) => void) {
   const context = new AudioContext({ sampleRate: 16000 });
   const parts: ArrayBuffer[] = [];
@@ -13,7 +14,7 @@ export async function record(signal: AbortSignal, level: (value: number) => void
       audio: { channelCount: 1, echoCancellation: true },
     });
     signal.throwIfAborted();
-    await context.audioWorklet.addModule("/boxdeck-mic.js");
+    await context.audioWorklet.addModule(workletUrl);
     signal.throwIfAborted();
     const capture = new AudioWorkletNode(context, "boxdeck-mic", { numberOfOutputs: 0 });
     let length = 0;
