@@ -219,3 +219,32 @@
     bottom: 25%;
   }
 }
+[data-bd-side] {
+  position: absolute;
+  top: 74px;
+  right: var(--bd-edge);
+  bottom: 92px;
+  width: min(390px, calc(100% - 32px));
+  overflow: auto;
+  padding: 0 24px 20px;
+  background: #081525f5;
+  box-shadow: 0 16px 60px #0004;
+  border-radius: 14px;
+  --bd-cool: #9ccfff;
+  --bd-faint: #ffffff1a;
+  --bd-ink: white;
+}
+[data-bd-side] [data-bd-tabs] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 700px) {
+  [data-bd-side] {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 70dvh;
+    padding-bottom: max(25px, env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    z-index: 2;
+  }
+}

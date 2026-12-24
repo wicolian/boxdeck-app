@@ -122,3 +122,35 @@
 [data-bd-device] dd {
   font-weight: 500;
 }
+[data-bd-cleanup] {
+  max-height: 65dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+}
+[data-bd-cleanup] [data-bd-line] {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+}
+[data-bd-cleanup] [data-bd-line] small {
+  color: var(--muted-foreground);
+}
+@media (pointer: coarse) {
+  [data-bd-cleanup] button {
+    min-height: 44px;
+  }
+}
+[data-bd-device] [data-bd-tabs] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+[data-bd-device] [data-bd-tabs] a {
+  justify-content: start;
+}
+[data-bd-device] h2 {
+  margin-top: 14px;
+  line-height: 1.5;
+}

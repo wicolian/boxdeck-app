@@ -168,7 +168,17 @@ function ServiceRow({
   );
 }
 
-function Records({ section, pid, id }: { section: string; pid: string; id: string }) {
+function Records({
+  section,
+  pid,
+  id,
+  start,
+}: {
+  section: string;
+  pid: string;
+  id: string;
+  start: string | null;
+}) {
   const open = useThreadOpener();
   const gt = useGT();
   const [query, setQuery] = useState(pid);
@@ -243,9 +253,10 @@ function Records({ section, pid, id }: { section: string; pid: string; id: strin
         (pid && query === pid && String(p.pid) !== pid)
       )
         continue;
+      if (start && query === pid && String(p.startTicks) !== start) continue;
       const key = p.pid + "-" + p.startTicks;
       const force = sent.includes(key);
-      const name = p.name + " (" + p.pid + ")";
+      const name = (p.name ?? missing) + " (" + p.pid + ")";
       rows.push(
         <div key={key} data-bd-line="">
           <span>
@@ -297,7 +308,7 @@ function Records({ section, pid, id }: { section: string; pid: string; id: strin
         rows.push(
           <div key={p.protocol + p.port} data-bd-line="">
             <span>
-              {p.port} / {p.name} {p.protocol}
+              {p.port} / {p.name ?? missing} {p.protocol}
             </span>
             {p.pid != null && (
               <Link
@@ -552,15 +563,22 @@ export function Machines() {
         <h1>
           <T>Machines</T>
         </h1>
-        <nav data-bd-tabs="">
-          {tabs.map(([id, label]) => (
-            <Link key={id} to="/machines" hash={id} data-current={section === id || undefined}>
-              {label}
-            </Link>
-          ))}
-        </nav>
+        {machine ? (
+          <Link to="/machines" data-bd-action="">
+            ← <T>All machines</T>
+          </Link>
+        ) : (
+          <nav data-bd-tabs="">
+            {tabs.map(([id, label]) => (
+              <Link key={id} to="/machines" hash={id} data-current={section === id || undefined}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
         <Records
           id={machine}
+          start={new URLSearchParams(params).get("start")}
           section={section}
           key={hash}
           pid={new URLSearchParams(params).get("pid") ?? ""}

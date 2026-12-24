@@ -1,3 +1,4 @@
+import { Cleanup } from "./Cleanup";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useDeck, type Machine } from "./data";
@@ -109,11 +110,12 @@ export function DeviceStatus({ machine: m }: { machine: Device }) {
         ? m.lastSeen
           ? gt`Offline since ${{ time: new Date(m.lastSeen).toLocaleString() }}`
           : gt`Offline`
-        : failed
-          ? gt`${{ failed }} failed services`
-          : value != null
-            ? peak?.name + " " + Math.round(value) + "%"
-            : gt`Not measured`}
+        : value != null
+          ? peak?.name + " " + Math.round(value) + "%"
+          : gt`Not measured`}
+      {m.online && failed ? (
+        <span> / {failed === 1 ? gt`1 failed service` : gt`${{ failed }} failed services`}</span>
+      ) : null}
     </span>
   );
 }
@@ -155,6 +157,9 @@ export function DevicePanel({ machine: m, section }: { machine: Device; section:
               </div>
             ))}
           </dl>
+          {m.id === "local" && section === "device" && (
+            <Cleanup low={m.diskUsed != null && !!m.diskTotal && m.diskUsed / m.diskTotal >= 0.9} />
+          )}
           <div data-bd-tabs="">
             {(
               [
@@ -188,9 +193,12 @@ export function DevicePanel({ machine: m, section }: { machine: Device; section:
                         data-bd-line=""
                         key={p.pid}
                         to="/machines"
-                        hash={machineHash("processes", m.id, p.pid)}
+                        hash={
+                          machineHash("processes", m.id, p.pid) +
+                          (p.startTicks ? "&start=" + p.startTicks : "")
+                        }
                       >
-                        <span>{p.name}</span>
+                        <span>{p.name ?? missing}</span>
                         <span>
                           {p.mem != null ? bytes(p.mem) : missing} /{" "}
                           {p.cpu != null ? gt`${{ cpu: p.cpu.toFixed(1) }}% CPU` : missing}

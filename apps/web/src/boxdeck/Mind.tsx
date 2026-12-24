@@ -1,6 +1,6 @@
 import { JarvisButton } from "./Jarvis";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import {
   ArrowUpRightIcon,
@@ -19,12 +19,14 @@ import {
   type Live,
   type Limits,
 } from "./data";
-import { useFleet, DeviceStatus, machineHash, type Device } from "./Fleet";
+import { sceneDevice, sceneDevices } from "./sceneDevices";
+import { useFleet, DeviceStatus, DevicePanel, machineHash, type Device } from "./Fleet";
 import { ReadState } from "./Summary";
+import "./pages.css";
 import "./mind.css";
 
 interface Scene {
-  setMachines?: (machines: Device[]) => void;
+  setMachines?: (machines: ReturnType<typeof sceneDevice>[]) => void;
   setData: (data: MindData) => void;
   setLive: (data: Live) => void;
   setLimits: (data: Limits) => void;
@@ -65,7 +67,35 @@ function Sky({
   const [failed, setFailed] = useState(false);
   const [scale, setScale] = useState(1);
   const open = useThreadOpener();
-  const pick = useEffectEvent(open);
+  const navigate = useNavigate();
+  const pick = useEffectEvent((id: string) => {
+    if (shape !== "galaxy") {
+      open(id);
+      return;
+    }
+    if (id.startsWith("agent:")) {
+      open(id.slice(6));
+      return;
+    }
+    const process = /^process:([^:]+):(\d+):([^:]+)$/.exec(id);
+    if (!process && !id.startsWith("machine:")) {
+      open(id);
+      return;
+    }
+    const name = process ? decodeURIComponent(process[1] ?? "") : id.slice(8);
+    const candidates = machines?.filter((m) => m.name === name);
+    const target = candidates?.length === 1 ? candidates[0] : undefined;
+    if (!target) return;
+    if (process)
+      void navigate({
+        to: "/machines",
+        hash:
+          machineHash("processes", target.id, Number(process[2])) +
+          "&start=" +
+          encodeURIComponent(process[3] ?? ""),
+      });
+    else void navigate({ to: "/mind", hash: machineHash("galaxy", target.id) });
+  });
   const gt = useGT();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- own the WebGL context and release GPU resources when hidden or unmounted
   useEffect(() => {
@@ -114,8 +144,16 @@ function Sky({
   }, [scene, limits]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- update the machine projection when a sampler replies
   useEffect(() => {
-    if (machines) scene?.setMachines?.(machines);
-  }, [scene, machines]);
+    if (!machines || !scene?.setMachines || shape !== "galaxy") return;
+    const controller = new AbortController();
+    void sceneDevices(
+      machines,
+      AbortSignal.any([controller.signal, AbortSignal.timeout(4400)]),
+    ).then((rows) => {
+      if (!controller.signal.aborted) scene.setMachines?.(rows);
+    });
+    return () => controller.abort();
+  }, [scene, machines, shape]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- change the renderer's projection
   useEffect(() => scene?.setShape(shape), [scene, shape]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follow the highlighted search result
@@ -152,11 +190,15 @@ export function Mind() {
   const hash = useLocation({ select: (l) => l.hash });
   const shapes = [
     ["brain", gt`Brain`, gt`What do they know?`],
-    ["galaxy", gt`Galaxy`, gt`Where does the work go?`],
+    ["galaxy", gt`Machines`, gt`What is running on each machine?`],
     ["helix", gt`Helix`, gt`What happened when?`],
     ["blackHole", gt`Black hole`, gt`What is left?`],
   ] as const;
-  const shape = shapes.find((item) => item[0] === hash) ?? shapes[0];
+  const [view, params] = hash.split("?");
+  const shape = shapes.find((item) => item[0] === view) ?? shapes[0];
+  const target = new URLSearchParams(params).get("machine");
+  const selected =
+    view === "galaxy" ? machines.data?.machines.find((m) => m.id === target) : undefined;
   const open = useThreadOpener();
   const current = live.data;
   const waits = current?.needsYou ?? [];
@@ -191,7 +233,11 @@ export function Mind() {
             live={current}
             limits={limits.data}
             shape={shape[0]}
-            focus={results?.[0]?.id ?? waits[0]?.threadId ?? null}
+            focus={
+              selected
+                ? "machine:" + selected.name
+                : (results?.[0]?.id ?? waits[0]?.threadId ?? null)
+            }
           />
         ) : (
           <div data-bd-caption="">
@@ -256,19 +302,27 @@ export function Mind() {
       </div>
       <div data-bd-fleet="">
         {machines.data?.machines.map((m) => (
-          <Link key={m.id} to="/machines" hash={machineHash("device", m.id)}>
+          <Link key={m.id} to="/mind" hash={machineHash("galaxy", m.id)}>
             <DeviceStatus machine={m} />
           </Link>
         ))}
         {machines.error && <ReadState result={machines} />}
       </div>
+      {selected && (
+        <aside data-bd-side="">
+          <Link to="/mind" hash="galaxy" data-bd-action="">
+            <T>Close</T>
+          </Link>
+          <DevicePanel machine={selected} section="device" />
+        </aside>
+      )}
       <div data-bd-notice="">
         {live.error && <ReadState result={live} />}
         {history.error && <ReadState result={history} />}
         {current?.stale && (
           <p>{gt`Last updated ${{ time: new Date(now).toLocaleTimeString() }}`}</p>
         )}
-        {waits[0] && (
+        {!selected && waits[0] && (
           <button data-bd-amber="" onClick={() => open(waits[0]!.threadId)}>
             <span>
               {waits[0].title} {gt`needs you`}
