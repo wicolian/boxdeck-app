@@ -1,3 +1,4 @@
+import { JarvisHost } from "../boxdeck/Jarvis";
 import { isDeck } from "../boxdeck/Shell";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
 import { reportClientError } from "~/lib/clientErrorReporting";
@@ -239,6 +240,7 @@ function RootRouteBranch() {
       </AppSidebarLayout>
       {/* Beside the layout, so a pop-out does not read the main window's sidebar state. */}
       <ThreadPopoutHost />
+      <JarvisHost />
     </CommandPalette>
   );
 

@@ -1,3 +1,4 @@
+import { JarvisButton } from "./Jarvis";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { BrainIcon, MessagesSquareIcon, ServerIcon, ChartNoAxesColumnIcon } from "lucide-react";
@@ -34,6 +35,7 @@ export function DeckBar() {
           {label}
         </Link>
       ))}
+      <JarvisButton />
     </nav>
   );
 }
@@ -44,6 +46,7 @@ export function WorkControls() {
       <Link to="/mind" title={gt`Mind`} aria-label={gt`Mind`}>
         <BrainIcon size={18} />
       </Link>
+      <JarvisButton />
     </div>
   );
 }

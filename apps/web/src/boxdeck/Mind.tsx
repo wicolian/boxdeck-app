@@ -1,3 +1,4 @@
+import { JarvisButton } from "./Jarvis";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
@@ -167,6 +168,9 @@ export function Mind() {
   const data = history.data;
   return (
     <main data-bd-content="" data-bd-mind="">
+      <div data-bd-ask="">
+        <JarvisButton />
+      </div>
       <section data-bd-sky="">
         {data?.threads.length && visible ? (
           <Sky

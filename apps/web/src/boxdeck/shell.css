@@ -203,3 +203,37 @@
 [data-bd-glyph]:hover {
   background: var(--bd-faint);
 }
+[data-bd-ask] {
+  position: absolute;
+  bottom: var(--bd-bottom);
+  right: var(--bd-edge);
+  z-index: 1;
+}
+[data-bd-bar] > button {
+  margin-left: auto;
+}
+[data-bd-voice] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background: var(--bd-faint);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+[data-bd-voice] span {
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--bd-cool);
+  border-radius: 50%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-bd-voice] span {
+    transform: none !important;
+  }
+}
