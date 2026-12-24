@@ -8,6 +8,7 @@ import {
   MessagesSquareIcon,
 } from "lucide-react";
 import { T, useGT } from "gt-react";
+import { Button } from "../components/ui/button";
 import { ReviewActions } from "./ReviewActions";
 import { useDeck, useThreadOpener } from "./data";
 
@@ -129,6 +130,8 @@ function ReviewPage({
       : null;
   const gt = useGT();
   const findings = row?.findings;
+  const needsResponse =
+    row?.state === "needsYou" && (row.reason === "decide" || row.reason === "stopped");
   const latest = index.reviews.find((item) => item.id === id);
   return (
     <>
@@ -191,20 +194,33 @@ function ReviewPage({
                 <T>View changes</T>
               </Link>
             )}
-            {row.threadId && (
+            {row.threadId && !needsResponse && (
               <button onClick={() => open(row.threadId!)}>
                 <MessagesSquareIcon size={16} />
                 <T>Open the review thread</T>
               </button>
             )}
-            {url && (
+            {url && (!needsResponse || row.threadId) && (
               <a href={url} target="_blank" rel="noopener noreferrer">
                 <T>Open on GitHub</T>
                 <ArrowUpRightIcon size={15} />
               </a>
             )}
           </nav>
+          {needsResponse &&
+            (row.threadId ? (
+              <Button onClick={() => open(row.threadId!)}>
+                {row.reason === "decide"
+                  ? gt`Answer in the review thread`
+                  : gt`Open the review thread`}
+              </Button>
+            ) : url ? (
+              <Button render={<a href={url} target="_blank" rel="noopener noreferrer" />}>
+                <T>Open on GitHub</T>
+              </Button>
+            ) : null)}
           <ReviewActions
+            primaryTaken={needsResponse}
             now={index.t}
             row={row}
             waiting={index.reviews.filter((item) => item.state === "waiting")}

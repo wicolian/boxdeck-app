@@ -14,12 +14,14 @@ import type { Review } from "./reviewData";
 import { deck } from "./data";
 
 export function ReviewActions({
+  primaryTaken,
   row,
   now,
   waiting,
   refresh,
   stale,
 }: {
+  primaryTaken: boolean;
   row: Review;
   now: number;
   waiting: Review[];
@@ -91,7 +93,7 @@ export function ReviewActions({
         </p>
       )}
       <div data-bd-actions="">
-        {(canApprove || (stale && row.approvalEligible)) && (
+        {!primaryTaken && (canApprove || (stale && row.approvalEligible)) && (
           <Button
             disabled={busy || !canApprove}
             onClick={() => {
