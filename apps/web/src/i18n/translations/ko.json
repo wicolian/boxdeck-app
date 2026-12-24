@@ -1050,6 +1050,8 @@
   "65028946029f6ac5": ["Show skipped reviews (", ["skipCount"], ")"],
   "18438f6720880d4f": "Must fix",
   "915e69dd47a324e6": "Should fix",
+  "3d95eec275b4cd54": "Answer in the review thread",
+  "b71156da45d69682": "Open the review thread",
   "6a57b7cf813ec21a": ["GitHub is unreachable. Last checked ", ["minutes"], " min ago."],
   "32c04542d017d2e8": "GitHub is unreachable. Try again shortly.",
   "3d85d3fa37bf7830": "Review requests will appear here.",
