@@ -12,8 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../components/ui/dialog";
-import { deck, useThreadOpener } from "./data";
-import { record } from "./microphone";
+import { useThreadOpener } from "./data";
 
 interface Answer {
   id: string;
@@ -25,7 +24,27 @@ interface Answer {
   shape?: string;
   confirm?: { id: string; summary: string; expiresAt: number };
 }
-type Phase = "idle" | "permission" | "listening" | "working" | "speaking" | "failed";
+type Phase = "idle" | "requesting" | "listening" | "thinking" | "speaking" | "confirming" | "error";
+interface Voice {
+  state: Phase;
+  start: () => Promise<void>;
+  stop: () => Promise<void>;
+  confirm: (id: string, yes: boolean) => Promise<Answer | undefined>;
+  ask: (text: string) => Promise<Answer | undefined>;
+  dispose: () => void;
+}
+interface VoiceModule {
+  createJarvis: (options: {
+    device: string;
+    onAnswer: (value: Answer) => void;
+    onState: (state: Phase, detail: string) => void;
+    onLevel: (volume: number) => void;
+  }) => Voice;
+}
+function loadVoice(): Promise<VoiceModule> {
+  const url = new URL("/mind/jarvis.js", window.location.href).href;
+  return import(/* @vite-ignore */ url);
+}
 const privacy = "boxdeck.voice.disclosed";
 function deviceId() {
   const saved = localStorage.getItem("boxdeck.device");
@@ -47,25 +66,54 @@ function Conversation({ close }: { close: () => void }) {
   const [disclose, setDisclose] = useState(() => !localStorage.getItem(privacy));
   const [expired, setExpired] = useState("");
   const pending = answer?.confirm;
-  const session = useRef<AbortController | null>(null);
-  const recording = useRef<(() => Blob) | null>(null);
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const [voice, setVoice] = useState<Voice | null>(null);
+  const [connection, setConnection] = useState(() => new AbortController());
   const press = useRef(0);
-  const stopTimer = useRef(0);
   const expiredNow = pending?.id === expired;
-  const busy = phase === "working" || phase === "permission" || phase === "listening";
+  const busy = !voice || phase === "thinking" || phase === "requesting" || phase === "listening";
+  const onAnswer = useEffectEvent((value: Answer) => {
+    setAnswer(value);
+    if (value.heard) setHeard(value.heard);
+    setText("");
+    if (
+      !value.confirm &&
+      value.shape &&
+      ["brain", "galaxy", "helix", "blackHole"].includes(value.shape)
+    )
+      void navigate({ to: "/mind", hash: value.shape });
+  });
+  const unavailable = useEffectEvent(() => {
+    setPhase("error");
+    setError(gt`Couldn’t load Jarvis. Reload to try again.`);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bind recording, device-bound speech and the playback meter to this dialog
+  useEffect(() => {
+    let gone = false;
+    let instance: Voice | undefined;
 
-  function cancel() {
-    session.current?.abort();
-    audio.current?.pause();
-    audio.current = null;
-    recording.current = null;
-    window.clearTimeout(stopTimer.current);
-  }
-  const end = useEffectEvent(cancel);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stop recording, playback and pending HTTP work when the dialog leaves
-  useEffect(() => () => end(), []);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirror the server's single-use deadline
+    void loadVoice()
+      .then(({ createJarvis }) => {
+        if (gone || connection.signal.aborted) return;
+        instance = createJarvis({
+          device: deviceId(),
+          onAnswer: (value) => onAnswer(value),
+          onState: (state, message) => {
+            setPhase(state);
+            setError(message);
+          },
+          onLevel: setLevel,
+        });
+        setVoice(instance);
+      })
+      .catch(() => {
+        if (!gone) unavailable();
+      });
+    return () => {
+      gone = true;
+      instance?.dispose();
+    };
+  }, [connection]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirror the server's single-use deadline even during audio playback
   useEffect(() => {
     if (!pending) return;
     const timer = window.setTimeout(
@@ -74,132 +122,49 @@ function Conversation({ close }: { close: () => void }) {
     );
     return () => window.clearTimeout(timer);
   }, [pending]);
-  function fail(message: string) {
-    setPhase("failed");
-    setError(message);
-  }
   function accept() {
     if (disclose) {
       localStorage.setItem(privacy, "1");
       setDisclose(false);
     }
   }
-  function send(input: string | Blob | { id: string; yes: boolean }) {
-    cancel();
-    accept();
-    const controller = new AbortController();
-    session.current = controller;
-    setPhase("working");
-    setError("");
-    setAnswer(undefined);
-    const device = deviceId();
-    const voice = input instanceof Blob;
-    const confirm = typeof input !== "string" && !voice;
-    if (!confirm) setHeard(voice ? "" : input);
-    const body = voice
-      ? input
-      : JSON.stringify({
-          device,
-          reply: confirm ? "text" : "audio",
-          ...(confirm ? input : { text: input }),
-        });
-    void deck<Answer>("jarvis/" + (confirm ? "confirm" : "ask"), {
-      method: "POST",
-      headers: {
-        "Content-Type": voice ? "audio/pcm" : "application/json",
-        "X-Jarvis-Device": device,
-      },
-      body,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-    }).then(
-      (result) => {
-        if (controller.signal.aborted) return;
-        setText("");
-        setAnswer(result);
-        if (result.heard) setHeard(result.heard);
-        setPhase("idle");
-        if (
-          !result.confirm &&
-          result.shape &&
-          ["brain", "galaxy", "helix", "blackHole"].includes(result.shape)
-        )
-          void navigate({ to: "/mind", hash: result.shape });
-        if (!result.audio) return;
-        const player = new Audio("/boxdeck/api/jarvis/say/" + encodeURIComponent(result.id));
-        audio.current = player;
-        player.onplaying = () => {
-          if (!controller.signal.aborted) setPhase("speaking");
-        };
-        player.onended = () => {
-          if (!controller.signal.aborted) setPhase("idle");
-        };
-        const blocked = () => {
-          if (!controller.signal.aborted)
-            fail(gt`Couldn’t play the audio. You can read the answer here.`);
-        };
-        player.onerror = blocked;
-        void player.play().catch(blocked);
-      },
-      (reason: unknown) => {
-        if (!controller.signal.aborted)
-          fail(
-            String(reason).includes("409")
-              ? gt`Confirmation expired. Ask again.`
-              : confirm
-                ? gt`Couldn’t verify the action. Check the thread before trying again.`
-                : gt`Jarvis couldn’t answer. Check the connection and try again.`,
-          );
-      },
-    );
+  function cancel() {
+    voice?.dispose();
+    setVoice(null);
+    setLevel(0);
+    setPhase("idle");
+    connection.abort();
+    setConnection(new AbortController());
   }
-  function finish() {
-    const stop = recording.current;
-    if (!stop) return;
-    const data = stop();
-    recording.current = null;
-    if (data.size < 3200) {
-      cancel();
-      fail(gt`I couldn’t hear enough. Tap to record a longer question.`);
-      return;
-    }
-    send(data);
+  function send(input: string | { id: string; yes: boolean }) {
+    if (!voice || busy) return;
+    accept();
+    setAnswer(undefined);
+    if (typeof input === "string") {
+      setHeard(input);
+      void voice.ask(input);
+    } else void voice.confirm(input.id, input.yes);
   }
   function listen() {
-    if (recording.current) {
-      finish();
+    if (!voice) return;
+    if (voice.state === "listening") {
+      void voice.stop();
       return;
     }
     if (busy) return;
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      fail(gt`Voice needs HTTPS and microphone access. You can type instead.`);
-      return;
-    }
-    cancel();
     accept();
-    setPhase("permission");
-    setError("");
-    setLevel(0);
-    const controller = new AbortController();
-    session.current = controller;
-    void record(controller.signal, setLevel).then(
-      (stop) => {
-        if (controller.signal.aborted) return;
-        recording.current = stop;
-        setPhase("listening");
-        stopTimer.current = window.setTimeout(finish, 20000);
-      },
-      () => {
-        if (!controller.signal.aborted) fail(gt`Check microphone access or type your question.`);
-      },
-    );
+    setAnswer(undefined);
+    setHeard("");
+    void voice.start();
   }
   const state = {
     idle: gt`Ask Jarvis`,
     listening: gt`Listening`,
-    permission: gt`Opening microphone…`,
-    working: gt`Working out the answer…`,
+    requesting: gt`Opening microphone…`,
+    thinking: gt`Working out the answer…`,
     speaking: gt`Speaking`,
-    failed: gt`Couldn’t finish`,
+    confirming: gt`Confirm this action`,
+    error: gt`Couldn’t finish`,
   }[phase];
   return (
     <DialogPanel>
@@ -230,13 +195,7 @@ function Conversation({ close }: { close: () => void }) {
           </div>
         )}
         {phase === "speaking" && (
-          <Button
-            variant="ghost"
-            onClick={() => {
-              cancel();
-              setPhase("idle");
-            }}
-          >
+          <Button variant="ghost" onClick={cancel}>
             <T>Stop speaking</T>
           </Button>
         )}
@@ -298,11 +257,8 @@ function Conversation({ close }: { close: () => void }) {
             }}
             onPointerUp={(e) => {
               if (e.isPrimary && performance.now() - press.current > 350) {
-                if (recording.current) finish();
-                else if (phase === "permission") {
-                  cancel();
-                  setPhase("idle");
-                }
+                if (voice?.state === "listening" || voice?.state === "requesting")
+                  void voice.stop();
               }
             }}
             onPointerCancel={() => {

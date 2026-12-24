@@ -7,16 +7,28 @@ import type { Plugin } from "vite-plus";
 
 // Keep the vendor snapshot byte-for-byte, including its relative imports and license.
 export async function boxdeckScene(): Promise<Plugin> {
-  const zip = await JSZip.loadAsync(
-    await Effect.runPromise(
-      Effect.flatMap(FileSystem.FileSystem, (fs) =>
-        fs.readFile(NodeURL.fileURLToPath(new URL("../deps/boxdeck-mind.zip", import.meta.url))),
-      ).pipe(Effect.provide(NodeFileSystem.layer)),
-    ),
-  );
   const files = new Map<string, Uint8Array>();
-  for (const entry of Object.values(zip.files)) {
-    if (!entry.dir) files.set("/" + entry.name, await entry.async("uint8array"));
+  for (const name of ["boxdeck-mind", "boxdeck-voice"]) {
+    const zip = await JSZip.loadAsync(
+      await Effect.runPromise(
+        Effect.flatMap(FileSystem.FileSystem, (fs) =>
+          fs.readFile(NodeURL.fileURLToPath(new URL("../deps/" + name + ".zip", import.meta.url))),
+        ).pipe(Effect.provide(NodeFileSystem.layer)),
+      ),
+    );
+    for (const entry of Object.values(zip.files)) {
+      if (entry.dir) continue;
+      // Only the voice adapter needs the combined listener's API prefix.
+      const source =
+        entry.name === "mind/jarvis.js"
+          ? new TextEncoder().encode(
+              (await entry.async("string"))
+                .replaceAll("'/api/jarvis/", "'/boxdeck/api/jarvis/")
+                .replaceAll("'/api/stream?", "'/boxdeck/api/stream?"),
+            )
+          : await entry.async("uint8array");
+      files.set("/" + entry.name, source);
+    }
   }
   return {
     name: "boxdeck:mind",
