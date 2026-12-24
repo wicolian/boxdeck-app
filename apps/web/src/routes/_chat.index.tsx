@@ -3,7 +3,7 @@ import { readNewThreadProjectRef } from "../lib/newThreadProject";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { deadlineAfter } from "@t3tools/client-runtime/clock";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -148,5 +148,13 @@ function DraftStartError({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 export const Route = createFileRoute("/_chat/")({
+  beforeLoad: ({ context, location }) => {
+    if (context.authGateState.status !== "authenticated" || location.hash === "work") return;
+    const section = location.hash.replace(/^\//, "").split("?")[0] ?? "";
+    if (["processes", "boxes", "ports", "docker", "apps", "net", "machines"].includes(section))
+      throw redirect({ to: "/machines", hash: section, replace: true });
+    if (section === "usage") throw redirect({ to: "/limits", replace: true });
+    throw redirect({ to: "/mind", replace: true });
+  },
   component: ChatIndexRouteView,
 });

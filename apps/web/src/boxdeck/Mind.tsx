@@ -1,0 +1,320 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { T, useGT } from "gt-react";
+import { ArrowUpRightIcon, CornerDownRightIcon } from "lucide-react";
+import { Input } from "../components/ui/input";
+import {
+  useDeck,
+  useThreadOpener,
+  useVisible,
+  type MindData,
+  type Live,
+  type Limits,
+  type Machine,
+} from "./data";
+import { Meter, MachineLine, ReadState } from "./Summary";
+import "./mind.css";
+
+interface Scene {
+  setData: (data: MindData) => void;
+  setLive: (data: Live) => void;
+  setLimits: (data: Limits) => void;
+  setShape: (shape: string) => void;
+  focus: (id: string | null) => void;
+  onPick: (pick: (id: string) => void) => void;
+  stats: () => { steps: number; threads: number };
+  dispose: () => void;
+}
+type Module = {
+  create: (
+    canvas: HTMLCanvasElement,
+    options: { quality: string; reducedMotion: boolean },
+  ) => Scene;
+};
+
+function Sky({
+  data,
+  live,
+  limits,
+  shape,
+  focus,
+}: {
+  data: MindData;
+  live?: Live | undefined;
+  limits?: Limits | undefined;
+  shape: string;
+  focus: string | null;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [scene, setScene] = useState<Scene | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [scale, setScale] = useState(1);
+  const open = useThreadOpener();
+  const pick = useEffectEvent(open);
+  const gt = useGT();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- own the WebGL context and release GPU resources when hidden or unmounted
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node) return;
+    const lost = () => setFailed(true);
+    node.addEventListener("webglcontextlost", lost);
+    let disposed = false;
+    let instance: Scene | undefined;
+    const url = "/mind/mind-scene.js";
+    void (import(/* @vite-ignore */ url) as Promise<Module>)
+      .then(({ create }) => {
+        if (disposed) return;
+        instance = create(node, {
+          quality: matchMedia("(max-width:700px)").matches ? "low" : "high",
+          reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        });
+        instance.onPick((id) => pick(id));
+        setScene(instance);
+      })
+      .catch(() => {
+        if (!disposed) setFailed(true);
+      });
+    return () => {
+      disposed = true;
+      node.removeEventListener("webglcontextlost", lost);
+      instance?.dispose();
+    };
+  }, []);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- rebuild scene buffers only when the history snapshot changes
+  useEffect(() => {
+    if (scene) {
+      scene.setData(data);
+      const { steps } = scene.stats();
+      queueMicrotask(() =>
+        setScale(steps ? Math.max(1, Math.round(data.counts.steps / steps)) : 1),
+      );
+    }
+  }, [scene, data]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- send the current live signals to the renderer
+  useEffect(() => {
+    if (live) scene?.setLive(live);
+  }, [scene, live]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- update the usage disc
+  useEffect(() => {
+    if (limits) scene?.setLimits(limits);
+  }, [scene, limits]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- change the renderer's projection
+  useEffect(() => scene?.setShape(shape), [scene, shape]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follow the highlighted search result
+  useEffect(() => scene?.focus(focus), [scene, focus]);
+  return (
+    <>
+      <canvas ref={canvas} aria-label={gt`Agent activity`} />
+      <small data-bd-caption="">
+        {failed
+          ? gt`3D unavailable. Open a thread from the list.`
+          : !scene
+            ? gt`Loading the scene…`
+            : gt`${{ count: data.counts.threads.toLocaleString() }} threads`}
+        {!failed && scale > 1 ? " / " + gt`About ${{ scale }} steps per dot` : null}
+      </small>
+    </>
+  );
+}
+function elapsed(start: number, now: number) {
+  const minutes = Math.max(0, Math.floor((now - start) / 60000));
+  return minutes < 60 ? minutes + "m" : Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
+}
+export function Mind() {
+  const gt = useGT();
+  const visible = useVisible();
+  const history = useDeck<MindData>("mind", 60000);
+  const live = useDeck<Live>("mind/live", 2000);
+  const limits = useDeck<Limits>("limits", 60000);
+  const machines = useDeck<Machine[]>("boxes");
+  const [query, setQuery] = useState("");
+  const hash = useLocation({ select: (l) => l.hash });
+  const shapes = [
+    ["brain", gt`Brain`, gt`What do they know?`],
+    ["galaxy", gt`Galaxy`, gt`Where does the work go?`],
+    ["helix", gt`Helix`, gt`What happened when?`],
+    ["blackHole", gt`Black hole`, gt`What is left?`],
+  ] as const;
+  const shape = shapes.find((item) => item[0] === hash) ?? shapes[0];
+  const open = useThreadOpener();
+  const current = live.data;
+  const waits = current?.needsYou ?? [];
+  const running = (current?.agents ?? []).filter(
+    (agent) => !waits.some((w) => w.threadId === agent.threadId),
+  );
+  const projects = new Map(history.data?.projects.map((project) => [project.id, project.name]));
+  const term = query.trim().toLowerCase();
+  const results = term
+    ? history.data?.threads
+        .filter((row) =>
+          [row.title, projects.get(row.projectId), row.account, row.model, row.id]
+            .join(" ")
+            .toLowerCase()
+            .includes(term),
+        )
+        .slice(0, 20)
+    : null;
+  const last = current?.finished[0];
+  const now = current?.t ?? 0;
+  const data = history.data;
+  return (
+    <main data-bd-content="" data-bd-mind="">
+      <section data-bd-sky="">
+        {data?.threads.length && visible ? (
+          <Sky
+            data={data}
+            live={current}
+            limits={limits.data}
+            shape={shape[0]}
+            focus={results?.[0]?.id ?? null}
+          />
+        ) : (
+          <div data-bd-caption="">
+            {data
+              ? data.source === "none"
+                ? gt`Connect a server to see its threads`
+                : gt`Your first thread will appear here`
+              : null}
+          </div>
+        )}
+        <div data-bd-shapes="">
+          {shapes.map(([id, name, question]) => (
+            <Link
+              key={id}
+              to="/mind"
+              hash={id}
+              title={question}
+              data-selected={shape[0] === id || undefined}
+            >
+              {name}
+            </Link>
+          ))}
+        </div>
+        <small data-bd-question="">{shape[2]}</small>
+      </section>
+      <section data-bd-jobs="">
+        <Input
+          type="search"
+          aria-label={gt`Find a thread`}
+          placeholder={gt`Find a thread or project`}
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && results?.[0]) open(results[0].id);
+            if (e.key === "Escape") setQuery("");
+          }}
+        />
+        <ReadState result={history} />
+        {data?.source === "demo" && (
+          <small>
+            <T>Demo data</T>
+          </small>
+        )}
+        {results ? (
+          <>
+            {results.length === 0 ? (
+              <p data-bd-muted="" className="mt-4">
+                <T>No matches. Try a shorter name.</T>
+              </p>
+            ) : (
+              results.map((row) => (
+                <button data-bd-job="" key={row.id} onClick={() => open(row.id)}>
+                  <span>
+                    {row.title}
+                    <small>{projects.get(row.projectId)}</small>
+                  </span>
+                </button>
+              ))
+            )}
+          </>
+        ) : (
+          <>
+            <ReadState result={live} />
+            {current?.stale && (
+              <p data-bd-amber="">{gt`Last update at ${{ time: new Date(now).toLocaleTimeString() }}`}</p>
+            )}
+            {waits.length > 0 && (
+              <div data-bd-wait="">
+                <h2>
+                  <T>Needs you</T>
+                </h2>
+                {waits.map((row) => (
+                  <button data-bd-job="" key={row.threadId} onClick={() => open(row.threadId)}>
+                    <span>
+                      {row.title}
+                      <small>{row.reason}</small>
+                    </span>
+                    <ArrowUpRightIcon size={18} />
+                  </button>
+                ))}
+              </div>
+            )}
+            <h2 className="mt-6">
+              <T>Working now</T> <small>{running.length}</small>
+            </h2>
+            {current && !running.length && (
+              <div data-bd-muted="" className="mt-3">
+                <T>No agents working</T>
+                {last && (
+                  <button data-bd-job="" onClick={() => open(last.threadId)}>
+                    <span>
+                      {last.title}
+                      <small>{gt`Finished at ${{ time: new Date(last.at).toLocaleTimeString() }}`}</small>
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+            {running.map((row) => (
+              <button data-bd-job="" key={row.threadId} onClick={() => open(row.threadId)}>
+                {row.parentId && <CornerDownRightIcon size={15} />}
+                <span>
+                  {row.title}
+                  <small>
+                    {projects.get(row.projectId)} {projects.has(row.projectId) ? "/" : ""}{" "}
+                    {row.activity.label}
+                  </small>
+                </span>
+                <small>{elapsed(row.startedAt, now)}</small>
+              </button>
+            ))}
+          </>
+        )}
+      </section>
+      <aside data-bd-accounts="">
+        <Link to="/limits">
+          <h2>
+            <T>Limits</T> ↗
+          </h2>
+        </Link>
+        <ReadState result={limits} />
+        {limits.data?.accounts.map((account) => (
+          <Meter key={account.id} account={account} now={limits.data?.t ?? 0} compact />
+        ))}
+        {limits.data?.accounts.length === 0 && (
+          <small>
+            <T>No connected accounts</T>
+          </small>
+        )}
+      </aside>
+      <footer data-bd-fleet="">
+        <Link to="/machines">
+          <h2>
+            <T>Machines</T> ↗
+          </h2>
+        </Link>
+        <ReadState result={machines} />
+        {machines.data?.map((machine) => (
+          <Link key={machine.name} to="/machines">
+            <MachineLine machine={machine} />
+          </Link>
+        ))}
+        {machines.data?.length === 0 && (
+          <small>
+            <T>No machines connected</T>
+          </small>
+        )}
+      </footer>
+    </main>
+  );
+}

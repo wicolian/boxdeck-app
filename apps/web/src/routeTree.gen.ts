@@ -23,6 +23,9 @@ import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
 import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
+import { Route as ChatMindRouteImport } from './routes/_chat.mind'
+import { Route as ChatMachinesRouteImport } from './routes/_chat.machines'
+import { Route as ChatLimitsRouteImport } from './routes/_chat.limits'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
@@ -124,6 +127,21 @@ const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
 const ChatNewRoute = ChatNewRouteImport.update({
   id: '/new',
   path: '/new',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatMindRoute = ChatMindRouteImport.update({
+  id: '/mind',
+  path: '/mind',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatMachinesRoute = ChatMachinesRouteImport.update({
+  id: '/machines',
+  path: '/machines',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatLimitsRoute = ChatLimitsRouteImport.update({
+  id: '/limits',
+  path: '/limits',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatIssuesRoute = ChatIssuesRouteImport.update({
@@ -310,6 +328,9 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
+  '/limits': typeof ChatLimitsRoute
+  '/machines': typeof ChatMachinesRoute
+  '/mind': typeof ChatMindRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/settings': typeof ChatSettingsRouteWithChildren
@@ -357,6 +378,9 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
+  '/limits': typeof ChatLimitsRoute
+  '/machines': typeof ChatMachinesRoute
+  '/mind': typeof ChatMindRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/settings': typeof ChatSettingsRouteWithChildren
@@ -407,6 +431,9 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/_chat/issues': typeof ChatIssuesRoute
+  '/_chat/limits': typeof ChatLimitsRoute
+  '/_chat/machines': typeof ChatMachinesRoute
+  '/_chat/mind': typeof ChatMindRoute
   '/_chat/new': typeof ChatNewRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
   '/_chat/settings': typeof ChatSettingsRouteWithChildren
@@ -458,6 +485,9 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/issues'
+    | '/limits'
+    | '/machines'
+    | '/mind'
     | '/new'
     | '/pull-requests'
     | '/settings'
@@ -505,6 +535,9 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/issues'
+    | '/limits'
+    | '/machines'
+    | '/mind'
     | '/new'
     | '/pull-requests'
     | '/settings'
@@ -554,6 +587,9 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/_chat/issues'
+    | '/_chat/limits'
+    | '/_chat/machines'
+    | '/_chat/mind'
     | '/_chat/new'
     | '/_chat/pull-requests'
     | '/_chat/settings'
@@ -705,6 +741,27 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/new'
       preLoaderRoute: typeof ChatNewRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/mind': {
+      id: '/_chat/mind'
+      path: '/mind'
+      fullPath: '/mind'
+      preLoaderRoute: typeof ChatMindRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/machines': {
+      id: '/_chat/machines'
+      path: '/machines'
+      fullPath: '/machines'
+      preLoaderRoute: typeof ChatMachinesRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/limits': {
+      id: '/_chat/limits'
+      path: '/limits'
+      fullPath: '/limits'
+      preLoaderRoute: typeof ChatLimitsRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/issues': {
@@ -1009,6 +1066,9 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 
 interface ChatRouteChildren {
   ChatIssuesRoute: typeof ChatIssuesRoute
+  ChatLimitsRoute: typeof ChatLimitsRoute
+  ChatMachinesRoute: typeof ChatMachinesRoute
+  ChatMindRoute: typeof ChatMindRoute
   ChatNewRoute: typeof ChatNewRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
   ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
@@ -1022,6 +1082,9 @@ interface ChatRouteChildren {
 
 const ChatRouteChildren: ChatRouteChildren = {
   ChatIssuesRoute: ChatIssuesRoute,
+  ChatLimitsRoute: ChatLimitsRoute,
+  ChatMachinesRoute: ChatMachinesRoute,
+  ChatMindRoute: ChatMindRoute,
   ChatNewRoute: ChatNewRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
   ChatSettingsRoute: ChatSettingsRouteWithChildren,
