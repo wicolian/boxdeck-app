@@ -4,11 +4,13 @@ Base tag `v0.1.18-nightly.20261223.6701`. Only the web client ships. Keep the of
 
 ## Scene
 
-`apps/web/deps/boxdeck-mind.zip` is a git archive of [the scene](https://github.com/wicolian/boxdeck/commit/29b2daaae80b75aa6e051a9669c5ae3e1dbd1912). The web build serves the four files unchanged. Rebuild the archive in that repository with
+`apps/web/deps/boxdeck-mind.zip` is a git archive of [the scene](https://github.com/wicolian/boxdeck/commit/144d5541e3fc95a26e6c20fb65723d9b39aca5f6). The web build serves the nine files unchanged. Rebuild the archive in that repository with
 
 ```sh
-git archive --format=zip 29b2daaae80b75aa6e051a9669c5ae3e1dbd1912 mind/mind-scene.js mind/mind-shapes.js mind/vendor/three.js mind/vendor/three-LICENSE.txt > boxdeck-mind.zip
+git archive --format=zip 144d5541e3fc95a26e6c20fb65723d9b39aca5f6 mind/mind-scene.js mind/mind-shapes.js mind/mind-cortex.js mind/mind-fibres.js mind/mind-light.js mind/mind-machines.js mind/mind-machine-data.js mind/vendor/three.js mind/vendor/three-LICENSE.txt > boxdeck-mind.zip
 ```
+
+The voice archive contains `mind/jarvis.js` and the MIT license from [the voice client](https://github.com/wicolian/boxdeck/commit/e484e0aafb13e4dbbd62c0dd2bf0a0381d9420c7). The build redirects its API URLs to the combined listener. Speech warm-up, streaming and full upload fallback stay in that client.
 
 ## Run the browser client
 
