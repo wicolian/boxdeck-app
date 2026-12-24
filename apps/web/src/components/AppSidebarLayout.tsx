@@ -1,3 +1,4 @@
+import { WorkControls } from "../boxdeck/Shell";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import * as Schema from "effect/Schema";
@@ -416,6 +417,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
           side="bottom"
         />
       ) : null}
+      {showSidebar ? <WorkControls /> : null}
     </div>
   );
 }
@@ -469,6 +471,8 @@ export function AppSidebarLayout({
       : {}
   ) as CSSProperties;
   const sidebarProviderStyle = {
+    "--workspace-titlebar-content-left":
+      "calc(var(--workspace-controls-left) + var(--workspace-titlebar-control-size) + var(--workspace-titlebar-control-gap) + 88px)",
     "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
     ...windowControlsInsetStyle,

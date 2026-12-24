@@ -1,99 +1,123 @@
 [data-bd-mind] {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: clamp(244px, 22vw, 330px) 1fr clamp(252px, 22vw, 310px);
-  grid-template-rows: minmax(430px, 1fr) auto;
-  gap: 20px;
-  padding: 30px max(26px, 2.5vw) max(16px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: #020915;
+  color: #edf5ff;
+  --bd-muted: #b0c7e0;
+  --bd-amber: #ffbf64;
+  --bd-edge: max(24px, 2.2vw);
+  --bd-bottom: max(18px, env(safe-area-inset-bottom));
 }
-[data-bd-sky] {
+[data-bd-sky],
+[data-bd-sky] canvas {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
+  height: 100%;
+  width: 100%;
 }
 [data-bd-sky] canvas {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
   touch-action: none;
   cursor: grab;
-}
-html:not(.dark) [data-bd-sky] canvas {
-  filter: invert(1) hue-rotate(180deg);
-  mix-blend-mode: multiply;
 }
 [data-bd-sky] canvas:active {
   cursor: grabbing;
 }
-[data-bd-caption],
-[data-bd-question],
-[data-bd-shapes] {
+[data-bd-caption] {
   position: absolute;
+  bottom: calc(var(--bd-bottom) + 45px);
+  left: var(--bd-edge);
   pointer-events: none;
 }
-[data-bd-caption] {
-  bottom: 11%;
-  text-align: center;
+[data-bd-north] {
+  position: absolute;
+  inset: max(14px, env(safe-area-inset-top)) max(var(--bd-edge), env(safe-area-inset-right)) auto
+    max(var(--bd-edge), env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+[data-bd-north] > * {
+  pointer-events: auto;
+}
+[data-bd-north] nav,
+[data-bd-shapes] {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+[data-bd-left] {
+  display: grid;
+  font-size: 13px;
+  line-height: 1.65;
+  min-height: 44px;
+}
+[data-bd-north] button {
+  min-height: 44px;
+  margin-right: 9px;
 }
 [data-bd-shapes] {
-  top: 24px;
-  pointer-events: auto;
-  display: flex;
-  border-radius: 25px;
-  padding: 3px;
-  border: 1px solid var(--bd-faint);
-  background: color-mix(in srgb, var(--bd-canvas) 88%, transparent);
-  backdrop-filter: blur(12px);
-  font-size: 13px;
+  position: absolute;
+  bottom: var(--bd-bottom);
+  left: var(--bd-edge);
+  gap: 19px;
 }
 [data-bd-shapes] a {
+  font-size: 13px;
+  min-height: 44px;
+  min-width: 44px;
   display: grid;
   place-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 24px;
   color: var(--bd-muted);
 }
-[data-bd-shapes] a[data-selected] {
-  background: var(--bd-faint);
-  color: var(--bd-ink);
+[data-bd-shapes] a[data-selected],
+[data-bd-shapes] a:hover {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 7px;
 }
-[data-bd-question] {
-  top: 78px;
+[data-bd-notice] {
+  display: grid;
+  justify-items: center;
+  position: absolute;
+  bottom: 17%;
+  left: 10%;
+  right: 10%;
+  text-align: center;
+  gap: 5px;
+  pointer-events: none;
 }
-[data-bd-jobs],
-[data-bd-accounts],
-[data-bd-fleet] {
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--bd-faint) transparent;
+[data-bd-notice] > * {
+  pointer-events: auto;
 }
-[data-bd-jobs],
-[data-bd-accounts] {
-  background: linear-gradient(
-    var(--bd-canvas) 0%,
-    color-mix(in srgb, var(--bd-canvas) 88%, transparent) 78%,
-    transparent
-  );
-  mask-image: linear-gradient(black 96%, transparent);
-  padding: 3px 5px 35px;
+[data-bd-notice] button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 44px;
+  font-size: clamp(16px, 1.5vw, 22px);
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  text-shadow: 0 1px 6px #000;
 }
-[data-bd-accounts] {
-  grid-column: 3;
+[data-bd-notice] span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
-[data-bd-fleet] {
-  grid-row: 2;
-  grid-column: 1/-1;
-  max-height: 130px;
-  border-top: 1px solid var(--bd-faint);
-  padding: 14px 5px 0;
-  background: color-mix(in srgb, var(--bd-canvas) 92%, transparent);
+[data-bd-notice] b {
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+[data-bd-jobs] {
+  margin-top: 16px;
+  max-height: 60dvh;
+  overflow: auto;
 }
 [data-bd-job] {
   display: flex;
@@ -104,6 +128,7 @@ html:not(.dark) [data-bd-sky] canvas {
   text-align: left;
   padding: 12px 0;
   line-height: 1.35;
+  cursor: pointer;
 }
 [data-bd-job] span {
   flex: 1;
@@ -113,71 +138,45 @@ html:not(.dark) [data-bd-sky] canvas {
 [data-bd-job] small {
   display: block;
   margin-top: 3px;
+  color: var(--bd-muted);
 }
 [data-bd-job] svg {
   flex: none;
 }
-[data-bd-job]:hover span,
-[data-bd-fleet] a:hover b,
-[data-bd-mind] a:hover h2 {
-  color: var(--bd-amber);
+[data-bd-job]:hover span {
+  color: var(--bd-cool);
 }
 [data-bd-wait] {
   color: var(--bd-amber);
   margin-top: 24px;
-  border-left: 2px solid currentColor;
-  padding: 0 0 0 14px;
 }
-[data-bd-wait] [data-bd-job] {
-  padding-bottom: 1px;
-}
-@media (max-width: 960px) {
+@media (max-width: 700px) {
   [data-bd-mind] {
-    display: block;
-    padding: 0 max(18px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom))
-      max(18px, env(safe-area-inset-left));
+    --bd-edge: 16px;
   }
-  [data-bd-sky] {
-    position: relative;
-    height: 40dvh;
-    min-height: 280px;
-    z-index: auto;
+  [data-bd-shapes],
+  [data-bd-north] nav {
+    gap: 0;
   }
-  [data-bd-sky] canvas {
-    height: calc(100% - 80px);
-    top: 52px;
+  [data-bd-north] nav {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
   }
-  [data-bd-caption] {
-    bottom: 5px;
-  }
-  [data-bd-question] {
-    display: none;
+  [data-bd-north] button {
+    grid-column: 1/-1;
+    margin: 0;
+    text-align: right;
   }
   [data-bd-shapes] {
-    top: 6px;
-    width: max-content;
-    max-width: 100%;
+    gap: 10px;
   }
-  [data-bd-shapes] a {
-    min-width: 44px;
-    min-height: 44px;
-    padding-inline: 12px;
+  [data-bd-notice] {
+    left: 16px;
+    right: 16px;
+    bottom: 22%;
   }
-  [data-bd-accounts],
-  [data-bd-jobs],
-  [data-bd-fleet] {
-    padding: 15px 0 20px;
-    max-height: none;
-    overflow: visible;
-    mask-image: none;
-  }
-  [data-bd-accounts] {
-    border-top: 1px solid var(--bd-faint);
-  }
-  [data-bd-accounts] a,
-  [data-bd-fleet] a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
+  [data-bd-notice] button {
+    flex-direction: column;
+    gap: 8px;
   }
 }

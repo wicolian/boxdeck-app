@@ -2128,6 +2128,22 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  for (const [to, title, terms] of [
+    ["/mind", gt`Open Mind`, ["agents", "mind", "boxdeck"]],
+    ["/machines", gt`Open machines`, ["ports", "docker", "processes", "services", "machines"]],
+    ["/limits", gt`Open account limits`, ["limits", "pace", "usage", "cost"]],
+  ] as const) {
+    actionItems.push({
+      kind: "action",
+      value: "boxdeck:" + to,
+      searchTerms: [...terms],
+      title,
+      icon: <ChartNoAxesColumnIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to });
+      },
+    });
+  }
   actionItems.push({
     kind: "action",
     value: "action:usage",

@@ -151,8 +151,16 @@ export const Route = createFileRoute("/_chat/")({
   beforeLoad: ({ context, location }) => {
     if (context.authGateState.status !== "authenticated" || location.hash === "work") return;
     const section = location.hash.replace(/^\//, "").split("?")[0] ?? "";
-    if (["processes", "boxes", "ports", "docker", "apps", "net", "machines"].includes(section))
-      throw redirect({ to: "/machines", hash: section, replace: true });
+    if (
+      ["processes", "boxes", "ports", "docker", "apps", "net", "network", "machines"].includes(
+        section,
+      )
+    )
+      throw redirect({
+        to: "/machines",
+        hash: section === "network" ? "net" : section,
+        replace: true,
+      });
     if (section === "usage") throw redirect({ to: "/limits", replace: true });
     throw redirect({ to: "/mind", replace: true });
   },

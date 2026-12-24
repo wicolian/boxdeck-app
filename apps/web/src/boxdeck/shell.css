@@ -1,16 +1,18 @@
 :root {
+  --bd-cool: #006b91;
   --bd-amber: #995708;
-  --bd-canvas: #f7f6f3;
-  --bd-ink: #22201d;
-  --bd-muted: #64615b;
-  --bd-faint: #18130c16;
+  --bd-canvas: #f3f8fb;
+  --bd-ink: #102435;
+  --bd-muted: #52687a;
+  --bd-faint: #14365820;
   --bd-bar: calc(49px + env(safe-area-inset-top));
 }
 :root.dark {
+  --bd-cool: #51d7fb;
   --bd-amber: #efb45b;
-  --bd-canvas: #0e0e0f;
-  --bd-ink: #f4f2ec;
-  --bd-muted: #a6a4a0;
+  --bd-canvas: #06121f;
+  --bd-ink: #e4f5ff;
+  --bd-muted: #93aec2;
   --bd-faint: #ffffff19;
 }
 [data-bd-bar] {
@@ -48,7 +50,7 @@
 [data-bd-brand] span {
   width: 15px;
   height: 15px;
-  border: 5px solid #eba945;
+  border: 5px solid var(--bd-cool);
   border-radius: 50%;
 }
 [data-bd-tab][data-current],
@@ -61,22 +63,11 @@
   bottom: -2px;
   left: 12px;
   right: 12px;
-  background: var(--bd-amber);
+  background: var(--bd-cool);
   height: 2px;
 }
 [data-bd-tab][data-current] svg {
-  color: var(--bd-amber);
-}
-[data-bd-frame] {
-  height: calc(100dvh - var(--bd-bar));
-  position: relative;
-  contain: layout;
-}
-[data-bd-frame] [data-slot="sidebar-wrapper"],
-[data-bd-frame] [data-slot="sidebar-container"],
-[data-bd-frame] [data-slot="sidebar-inset"] {
-  height: 100% !important;
-  min-height: 0;
+  color: var(--bd-cool);
 }
 [data-bd-content] {
   flex: 1;
@@ -146,7 +137,7 @@
 [data-bd-track] div {
   height: 100%;
   border-radius: inherit;
-  background: var(--bd-amber);
+  background: var(--bd-cool);
 }
 [data-bd-track] i {
   position: absolute;
@@ -178,4 +169,37 @@
   [data-bd-machine] b {
     min-width: 55%;
   }
+}
+:root.dark:not([data-theme-id]) {
+  --background: #06101a;
+  --sidebar: #081522;
+  --card: #0d1c2b;
+  --popover: #0e2132;
+  --primary: #137ca6;
+  --ring: #52dcff;
+  --info: #58d5f7;
+  --sidebar-row-hover: #10283b;
+  --sidebar-row-selected: #153246;
+}
+[data-bd-controls] {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  color: var(--bd-cool);
+}
+[data-bd-controls] a,
+[data-bd-controls] button,
+[data-bd-glyph] {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+[data-bd-controls] a:hover,
+[data-bd-controls] button:hover,
+[data-bd-glyph]:hover {
+  background: var(--bd-faint);
 }

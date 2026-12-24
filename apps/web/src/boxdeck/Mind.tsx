@@ -1,7 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { ArrowUpRightIcon, CornerDownRightIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  CornerDownRightIcon,
+  MessagesSquareIcon,
+  ServerIcon,
+  SettingsIcon,
+} from "lucide-react";
+import { Dialog, DialogPopup, DialogTitle, DialogPanel } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import {
   useDeck,
@@ -12,7 +19,7 @@ import {
   type Limits,
   type Machine,
 } from "./data";
-import { Meter, MachineLine, ReadState } from "./Summary";
+import { ReadState } from "./Summary";
 import "./mind.css";
 
 interface Scene {
@@ -60,7 +67,7 @@ function Sky({
     node.addEventListener("webglcontextlost", lost);
     let disposed = false;
     let instance: Scene | undefined;
-    const url = "/mind/mind-scene.js";
+    const url = new URL("/mind/mind-scene.js", window.location.href).href;
     void (import(/* @vite-ignore */ url) as Promise<Module>)
       .then(({ create }) => {
         if (disposed) return;
@@ -127,6 +134,7 @@ export function Mind() {
   const live = useDeck<Live>("mind/live", 2000);
   const limits = useDeck<Limits>("limits", 60000);
   const machines = useDeck<Machine[]>("boxes");
+  const [list, setList] = useState(false);
   const [query, setQuery] = useState("");
   const hash = useLocation({ select: (l) => l.hash });
   const shapes = [
@@ -166,7 +174,7 @@ export function Mind() {
             live={current}
             limits={limits.data}
             shape={shape[0]}
-            focus={results?.[0]?.id ?? null}
+            focus={results?.[0]?.id ?? waits[0]?.threadId ?? null}
           />
         ) : (
           <div data-bd-caption="">
@@ -190,131 +198,169 @@ export function Mind() {
             </Link>
           ))}
         </div>
-        <small data-bd-question="">{shape[2]}</small>
       </section>
-      <section data-bd-jobs="">
-        <Input
-          type="search"
-          aria-label={gt`Find a thread`}
-          placeholder={gt`Find a thread or project`}
-          value={query}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && results?.[0]) open(results[0].id);
-            if (e.key === "Escape") setQuery("");
-          }}
-        />
-        <ReadState result={history} />
-        {data?.source === "demo" && (
-          <small>
-            <T>Demo data</T>
-          </small>
-        )}
-        {results ? (
-          <>
-            {results.length === 0 ? (
-              <p data-bd-muted="" className="mt-4">
-                <T>No matches. Try a shorter name.</T>
-              </p>
-            ) : (
-              results.map((row) => (
-                <button data-bd-job="" key={row.id} onClick={() => open(row.id)}>
-                  <span>
-                    {row.title}
-                    <small>{projects.get(row.projectId)}</small>
-                  </span>
-                </button>
-              ))
-            )}
-          </>
-        ) : (
-          <>
-            <ReadState result={live} />
-            {current?.stale && (
-              <p data-bd-amber="">{gt`Last update at ${{ time: new Date(now).toLocaleTimeString() }}`}</p>
-            )}
-            {waits.length > 0 && (
-              <div data-bd-wait="">
-                <h2>
-                  <T>Needs you</T>
-                </h2>
-                {waits.map((row) => (
-                  <button data-bd-job="" key={row.threadId} onClick={() => open(row.threadId)}>
-                    <span>
-                      {row.title}
-                      <small>{row.reason}</small>
-                    </span>
-                    <ArrowUpRightIcon size={18} />
-                  </button>
-                ))}
-              </div>
-            )}
-            <h2 className="mt-6">
-              <T>Working now</T> <small>{running.length}</small>
-            </h2>
-            {current && !running.length && (
-              <div data-bd-muted="" className="mt-3">
-                <T>No agents working</T>
-                {last && (
-                  <button data-bd-job="" onClick={() => open(last.threadId)}>
-                    <span>
-                      {last.title}
-                      <small>{gt`Finished at ${{ time: new Date(last.at).toLocaleTimeString() }}`}</small>
-                    </span>
-                  </button>
-                )}
-              </div>
-            )}
-            {running.map((row) => (
-              <button data-bd-job="" key={row.threadId} onClick={() => open(row.threadId)}>
-                {row.parentId && <CornerDownRightIcon size={15} />}
-                <span>
-                  {row.title}
-                  <small>
-                    {projects.get(row.projectId)} {projects.has(row.projectId) ? "/" : ""}{" "}
-                    {row.activity.label}
-                  </small>
-                </span>
-                <small>{elapsed(row.startedAt, now)}</small>
-              </button>
-            ))}
-          </>
-        )}
-      </section>
-      <aside data-bd-accounts="">
-        <Link to="/limits">
-          <h2>
-            <T>Limits</T> ↗
-          </h2>
+      <div data-bd-north="">
+        <Link to="/limits" data-bd-left="">
+          {limits.data?.accounts.slice(0, 4).map((a) => {
+            const window = a.windows?.find((w) => w.id === "weekly") ?? a.windows?.[0];
+            const left = window ? Math.round(100 - window.usedPct) : null;
+            return (
+              <span key={a.id} data-bd-amber={(left !== null && left <= 20) || undefined}>
+                {a.label}{" "}
+                {a.state === "signedOut"
+                  ? gt`Signed out`
+                  : left === null
+                    ? gt`Unavailable`
+                    : gt`${{ left }}% left`}
+              </span>
+            );
+          })}
+          {!limits.data?.accounts.length && <T>Usage</T>}
         </Link>
-        <ReadState result={limits} />
-        {limits.data?.accounts.map((account) => (
-          <Meter key={account.id} account={account} now={limits.data?.t ?? 0} compact />
-        ))}
-        {limits.data?.accounts.length === 0 && (
-          <small>
-            <T>No connected accounts</T>
-          </small>
-        )}
-      </aside>
-      <footer data-bd-fleet="">
-        <Link to="/machines">
-          <h2>
-            <T>Machines</T> ↗
-          </h2>
-        </Link>
-        <ReadState result={machines} />
-        {machines.data?.map((machine) => (
-          <Link key={machine.name} to="/machines">
-            <MachineLine machine={machine} />
+        <nav>
+          <button onClick={() => setList(true)}>
+            {current ? gt`${{ count: running.length }} working` : gt`Find threads`}
+          </button>
+          <Link data-bd-glyph="" to="/" hash="work" aria-label={gt`Work`} title={gt`Work`}>
+            <MessagesSquareIcon size={18} />
           </Link>
-        ))}
-        {machines.data?.length === 0 && (
-          <small>
-            <T>No machines connected</T>
-          </small>
+          <Link data-bd-glyph="" to="/machines" aria-label={gt`Machines`} title={gt`Machines`}>
+            <ServerIcon size={18} />
+          </Link>
+          <Link
+            data-bd-glyph=""
+            to="/settings/general"
+            aria-label={gt`Settings`}
+            title={gt`Settings`}
+          >
+            <SettingsIcon size={18} />
+          </Link>
+        </nav>
+      </div>
+      <div data-bd-notice="">
+        {live.error && <ReadState result={live} />}
+        {history.error && <ReadState result={history} />}
+        {current?.stale && (
+          <p>{gt`Last updated ${{ time: new Date(now).toLocaleTimeString() }}`}</p>
         )}
-      </footer>
+        {machines.data
+          ?.filter((m) => !m.ok)
+          .map((m) => (
+            <Link to="/machines" key={m.name}>{gt`${{ name: m.name }} is offline`}</Link>
+          ))}
+        {waits[0] && (
+          <button data-bd-amber="" onClick={() => open(waits[0]!.threadId)}>
+            <span>
+              {waits[0].title} {gt`needs you`}
+            </span>
+            <b>
+              <T>Answer</T> ↗
+            </b>
+          </button>
+        )}
+      </div>
+      <Dialog open={list} onOpenChange={setList}>
+        <DialogPopup>
+          <DialogPanel>
+            <DialogTitle>
+              <T>Threads</T>
+            </DialogTitle>
+            <section data-bd-jobs="">
+              <Input
+                type="search"
+                aria-label={gt`Find a thread`}
+                placeholder={gt`Find a thread or project`}
+                value={query}
+                onChange={(e) => setQuery(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && results?.[0]) open(results[0].id);
+                  if (e.key === "Escape") setQuery("");
+                }}
+              />
+              <ReadState result={history} />
+              {data?.source === "demo" && (
+                <small>
+                  <T>Demo data</T>
+                </small>
+              )}
+              {results ? (
+                <>
+                  {results.length === 0 ? (
+                    <p data-bd-muted="" className="mt-4">
+                      <T>No matches. Try a shorter name.</T>
+                    </p>
+                  ) : (
+                    results.map((row) => (
+                      <button data-bd-job="" key={row.id} onClick={() => open(row.id)}>
+                        <span>
+                          {row.title}
+                          <small>{projects.get(row.projectId)}</small>
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </>
+              ) : (
+                <>
+                  <ReadState result={live} />
+                  {current?.stale && (
+                    <p data-bd-amber="">{gt`Last update at ${{ time: new Date(now).toLocaleTimeString() }}`}</p>
+                  )}
+                  {waits.length > 0 && (
+                    <div data-bd-wait="">
+                      <h2>
+                        <T>Needs you</T>
+                      </h2>
+                      {waits.map((row) => (
+                        <button
+                          data-bd-job=""
+                          key={row.threadId}
+                          onClick={() => open(row.threadId)}
+                        >
+                          <span>
+                            {row.title}
+                            <small>{row.reason}</small>
+                          </span>
+                          <ArrowUpRightIcon size={18} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <h2 className="mt-6">
+                    <T>Working now</T> <small>{running.length}</small>
+                  </h2>
+                  {current && !running.length && (
+                    <div data-bd-muted="" className="mt-3">
+                      <T>No agents working</T>
+                      {last && (
+                        <button data-bd-job="" onClick={() => open(last.threadId)}>
+                          <span>
+                            {last.title}
+                            <small>{gt`Finished at ${{ time: new Date(last.at).toLocaleTimeString() }}`}</small>
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {running.map((row) => (
+                    <button data-bd-job="" key={row.threadId} onClick={() => open(row.threadId)}>
+                      {row.parentId && <CornerDownRightIcon size={15} />}
+                      <span>
+                        {row.title}
+                        <small>
+                          {projects.get(row.projectId)} {projects.has(row.projectId) ? "/" : ""}{" "}
+                          {row.activity.label}
+                        </small>
+                      </span>
+                      <small>{elapsed(row.startedAt, now)}</small>
+                    </button>
+                  ))}
+                </>
+              )}
+            </section>
+          </DialogPanel>
+        </DialogPopup>
+      </Dialog>
     </main>
   );
 }

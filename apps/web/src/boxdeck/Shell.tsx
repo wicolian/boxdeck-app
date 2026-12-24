@@ -37,3 +37,13 @@ export function DeckBar() {
     </nav>
   );
 }
+export function WorkControls() {
+  const gt = useGT();
+  return (
+    <div data-bd-controls="">
+      <Link to="/mind" title={gt`Mind`} aria-label={gt`Mind`}>
+        <BrainIcon size={18} />
+      </Link>
+    </div>
+  );
+}
