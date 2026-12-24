@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Switch a web build, never the running server or the maintainer's branch.
+set -euo pipefail
+umask 077
+export GOMAXPROCS=3 RAYON_NUM_THREADS=3 UV_THREADPOOL_SIZE=3 npm_config_jobs=3
+unset VITE_HTTP_URL VITE_WS_URL
+repo=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
+cd "$repo"
+source_sha=$(git rev-parse --verify refs/heads/boxdeck)
+base=$(git rev-parse --verify refs/heads/t3-base)
+git merge-base --is-ancestor "$base" "$source_sha" || { echo "t3-base is not the fork base" >&2; exit 1; }
+installed() { t3 --version | awk '$1=="t3" {print $2}'; }
+case "$#:${1:-}" in
+  0:) tag=$(installed); root=${BOXDECK_RELEASES:?Set BOXDECK_RELEASES} ;;
+  2:--prove) tag=$2; root=${BOXDECK_PROOF_DIR:?Set a separate BOXDECK_PROOF_DIR} ;;
+  1:--rollback) root=${BOXDECK_RELEASES:?Set BOXDECK_RELEASES} ;;
+  *) echo 'Usage: boxdeck-update [--prove TAG | --rollback]' >&2; exit 2 ;;
+esac
+[[ "$root" = /* && "$root" != / ]] || { echo "Use an absolute release directory" >&2; exit 2; }
+mkdir -p "$root"
+root=$(realpath "$root")
+if [[ "${1:-}" == --prove && "$root" == "$(realpath -m "${BOXDECK_RELEASES:-/}")" ]]; then
+  echo "Choose a separate proof directory" >&2; exit 2
+fi
+exec 9>"$(git rev-parse --path-format=absolute --git-common-dir)/boxdeck-update.lock"
+flock -n 9 || { echo "Update already running" >&2; exit 1; }
+for link in current previous; do
+  [[ ! -e "$root/$link" || -L "$root/$link" ]] || { echo "$link must be a symlink" >&2; exit 1; }
+done
+switch_build() {
+  local target=$1
+  [[ -s "$target/index.html" ]] || { echo "Missing build" >&2; return 1; }
+  if [[ -L "$root/current" ]]; then
+    ln -s "$(readlink -f "$root/current")" "$root/.previous-$$"
+    mv -Tf "$root/.previous-$$" "$root/previous"
+  fi
+  ln -s "$target" "$root/.current-$$"
+  mv -Tf "$root/.current-$$" "$root/current"
+}
+if [[ "${1:-}" == --rollback ]]; then
+  [[ -L "$root/previous" ]] || { echo "No previous build" >&2; exit 1; }
+  switch_build "$(readlink -f "$root/previous")"
+  readlink "$root/current"
+  exit
+fi
+[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+\.[0-9]+)?$ ]] || { echo "Unexpected installed version" >&2; exit 2; }
+git fetch --no-tags upstream "refs/tags/$tag:refs/tags/$tag"
+target=$(git rev-parse "refs/tags/$tag^{commit}")
+tree=$(mktemp -d "$repo.update.XXXXXXXX")
+cleanup() {
+  cd "$repo"
+  git worktree remove --force "$tree" 2>/dev/null || rmdir "$tree" 2>/dev/null || true
+}
+trap cleanup EXIT
+git worktree add --quiet --detach --no-checkout "$tree" "$source_sha"
+cd "$tree"
+git sparse-checkout set --no-cone '/*' '!/.repos/'
+git checkout --quiet --detach "$source_sha"
+[[ ! -e .repos ]]
+if ! git rebase --no-autostash --onto "$target" "$base"; then
+  echo "Rebase failed on $tag. The served build and fork branch are unchanged." >&2
+  git diff --name-only --diff-filter=U >&2
+  exit 1
+fi
+git merge-base --is-ancestor "$target" HEAD
+echo "Candidate $(git rev-parse HEAD) from $source_sha on $tag ($target)"
+vp i --frozen-lockfile
+(cd apps/web && vp build)
+git diff --exit-code --stat
+vp run check:changed "$target" --concurrency 2 --compact
+cd apps/web/dist
+node --input-type=module <<'JS'
+import {readFileSync,statSync} from "node:fs";
+const html=readFileSync("index.html","utf8");
+const manifest=JSON.parse(readFileSync("manifest.webmanifest","utf8"));
+if (!html.includes("<title>boxdeck") || manifest.name!=="boxdeck") throw Error("Wrong app");
+const scripts=[...html.matchAll(/src="(\/assets\/[^"]+\.js)"/g)].map(m=>m[1]);
+if (!scripts.length) throw Error("Missing entry");
+for(const file of [...scripts,...manifest.icons.map(icon=>icon.src),"/mind/mind-scene.js","/mind/vendor/three.js"]){
+  if (!statSync("."+file).size) throw Error("Empty asset "+file);
+}
+JS
+[[ "$source_sha" == "$(git rev-parse refs/heads/boxdeck)" ]] || { echo "Fork moved during build" >&2; exit 1; }
+if [[ $# == 0 && "$tag" != "$(installed)" ]]; then
+  echo "Server changed during build" >&2; exit 1
+fi
+release=$(mktemp -d "$root/$tag.XXXXXXXX")
+cp -a . "$release/"
+find "$release" -type f -name '*.map' -delete
+git update-ref "refs/boxdeck/builds/$(basename "$release")" HEAD
+switch_build "$release"
+echo "Activated $release"
+du -sh "$release"
