@@ -24,6 +24,7 @@ export interface Review {
   sentence: string | null;
   reason: string | null;
   findings: Finding[] | null;
+  approvalEligible: boolean;
   draft: boolean;
   priority: boolean;
   prState: "open" | "merged" | "closed";

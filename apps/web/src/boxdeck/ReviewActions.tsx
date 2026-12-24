@@ -85,10 +85,15 @@ export function ReviewActions({
   }
   return (
     <>
+      {stale && row.approvalEligible && (
+        <p data-bd-muted="">
+          <T>Approval is disabled until GitHub confirms the latest commit.</T>
+        </p>
+      )}
       <div data-bd-actions="">
-        {canApprove && (
+        {(canApprove || (stale && row.approvalEligible)) && (
           <Button
-            disabled={busy}
+            disabled={busy || !canApprove}
             onClick={() => {
               setNote("LGTM");
               setPending(row);

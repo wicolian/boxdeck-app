@@ -252,7 +252,12 @@
 [data-bd-root="mind"] [data-bd-frame] {
   height: 100%;
 }
-[data-bd-frame] [data-slot="sidebar-wrapper"],
+@layer utilities {
+  [data-bd-frame] [data-slot="sidebar-wrapper"] {
+    height: 100% !important;
+    min-height: 0;
+  }
+}
 [data-bd-frame] [data-slot="sidebar-container"],
 [data-bd-frame] [data-slot="sidebar-inset"] {
   height: 100% !important;

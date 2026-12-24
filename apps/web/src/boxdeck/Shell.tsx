@@ -1,8 +1,9 @@
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { JarvisButton } from "./Jarvis";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { BrainIcon, MessagesSquareIcon, ServerIcon, ChartNoAxesColumnIcon } from "lucide-react";
+import { isHomeDraftOpen } from "../homeDraft";
 import "./shell.css";
 
 const screens = ["/mind", "/machines", "/limits", "/reviews"] as const;
@@ -11,6 +12,7 @@ export function isDeck(path: string) {
 }
 export function DeckBar() {
   const gt = useGT();
+  const router = useRouter();
   const path = useLocation({ select: (location) => location.pathname });
   const tabs = [
     { to: "/mind", label: gt`Mind`, icon: BrainIcon },
@@ -28,6 +30,17 @@ export function DeckBar() {
       {tabs.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
+          onClick={(event) => {
+            if (
+              to === "/" &&
+              !event.altKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.metaKey &&
+              isHomeDraftOpen(router)
+            )
+              event.preventDefault();
+          }}
           to={to}
           hash={to === "/" ? "work" : ""}
           data-current={(to === "/" ? !isDeck(path) : path === to) || undefined}

@@ -33,6 +33,7 @@ function Status({ row, now }: { row: Review; now: number }) {
   const gt = useGT();
   const verdict = row.verdict;
   if (row.state === "needsYou") {
+    if (row.reason === "stopped") return gt`Stopped`;
     if (row.reason === "reviewerFailed") return gt`Reviewer failed`;
     if (row.reason === "approve") return gt`Approve?`;
     if (row.reason === "decide") return gt`Decide`;
