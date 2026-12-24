@@ -1,6 +1,6 @@
 import { T, useGT } from "gt-react";
 import { Button } from "../components/ui/button";
-import type { Account, Machine } from "./data";
+import type { Account } from "./data";
 
 export function ReadState({
   result,
@@ -87,27 +87,5 @@ export function Meter({
         );
       })}
     </section>
-  );
-}
-export function MachineLine({ machine }: { machine: Machine }) {
-  const gt = useGT();
-  const h = machine.health;
-  const mem = h?.memTotal && h.memUsed != null ? (100 * h.memUsed) / h.memTotal : null;
-  return (
-    <div data-bd-machine="">
-      <b className="truncate font-medium">{machine.name}</b>
-      {machine.ok ? (
-        <>
-          <span>{gt`Online`}</span>
-          {h?.cpu != null && <span>{gt`CPU ${{ value: Math.round(h.cpu) }}%`}</span>}
-          {mem != null && <span>{gt`Memory ${{ value: Math.round(mem) }}%`}</span>}
-          {h?.diskPct != null && <span>{gt`Disk ${{ value: Math.round(h.diskPct) }}%`}</span>}
-        </>
-      ) : (
-        <span data-bd-amber="">
-          <T>Offline</T>
-        </span>
-      )}
-    </div>
   );
 }

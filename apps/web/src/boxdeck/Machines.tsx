@@ -12,20 +12,20 @@ import {
   DialogFooter,
 } from "../components/ui/dialog";
 import { DeckBar } from "./Shell";
-import { MachineLine, ReadState } from "./Summary";
-import { deck, useDeck, type Machine } from "./data";
+import {
+  DevicePanel,
+  FleetList,
+  machineHash,
+  bytes,
+  duration,
+  type Detail,
+  type Task,
+} from "./Fleet";
+import { ReadState } from "./Summary";
+import { deck, useDeck, useThreadOpener } from "./data";
 import "./pages.css";
 
-type Process = {
-  pid: number;
-  startTicks: number;
-  name: string;
-  cpu: number;
-  mem: number;
-  cwd: string;
-  user: string;
-  tags?: string[];
-};
+type Process = Task & { cwd?: string; user?: string; tags?: string[] };
 type Port = {
   port: number;
   pid: number;
@@ -168,7 +168,8 @@ function ServiceRow({
   );
 }
 
-function Records({ section, pid }: { section: string; pid: string }) {
+function Records({ section, pid, id }: { section: string; pid: string; id: string }) {
+  const open = useThreadOpener();
   const gt = useGT();
   const [query, setQuery] = useState(pid);
   const [sort, setSort] = useState("cpu");
@@ -176,25 +177,35 @@ function Records({ section, pid }: { section: string; pid: string }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [sent, setSent] = useState<string[]>([]);
-  const machines = useDeck<Machine[]>(section === "boxes" ? "boxes" : "");
-  const procs = useDeck<Process[]>(
-    section === "processes" ? "ui/procs?n=1000&sort=" + sort : "",
+  const scoped = !!id;
+  const detail = useDeck<Detail>(
+    scoped && !id.startsWith("legacy-") ? "mind/machines/" + encodeURIComponent(id) : "",
     5000,
   );
-  const ports = useDeck<Port[]>(section === "ports" ? "ports" : "");
-  const docker = useDeck<Container[]>(section === "docker" ? "docker" : "");
-  const apps = useDeck<Service[]>(section === "apps" ? "apps" : "");
-  const network = useDeck<Network>(section === "net" ? "net" : "");
-  const history = useDeck<{
-    samples: { box: string; online: boolean; latencyMs: number | null; at: number }[];
-  }>(section === "boxes" ? "history" : "");
-  const resource =
-    (
-      { processes: procs, ports, docker, apps, net: network, boxes: machines } as Record<
-        string,
-        typeof procs | typeof ports | typeof machines | typeof docker | typeof apps | typeof network
-      >
-    )[section] ?? machines;
+  const selected = detail.data?.machine.id === id ? detail.data : undefined;
+  const local = !scoped || (id === "local" && selected?.machine.id === "local");
+  const procs = useDeck<Process[]>(
+    !scoped && section === "processes" ? "ui/procs?n=1000&sort=" + sort : "",
+    5000,
+  );
+  const ports = useDeck<Port[]>(!scoped && section === "ports" ? "ports" : "");
+  const docker = useDeck<Container[]>(!scoped && section === "docker" ? "docker" : "");
+  const apps = useDeck<Service[]>(!scoped && section === "apps" ? "apps" : "");
+  const network = useDeck<Network>(!scoped && section === "net" ? "net" : "");
+  const resource = scoped
+    ? detail
+    : section === "processes"
+      ? procs
+      : section === "ports"
+        ? ports
+        : section === "docker"
+          ? docker
+          : section === "apps"
+            ? apps
+            : network;
+  const tasks: Process[] | null | undefined =
+    selected && section === "processes" ? selected.processes : procs.data;
+  const missing = gt`Not measured`;
   function copy(value: string) {
     void navigator.clipboard.writeText(value).then(
       () => setNotice(gt`Copied`),
@@ -223,36 +234,15 @@ function Records({ section, pid }: { section: string; pid: string }) {
     return values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
   }
   const rows: ReactNode[] = [];
-  if (machines.data)
-    for (const m of machines.data) {
-      if (!matches(m.name, m.url)) continue;
-      const sample = history.data?.samples.findLast((s) => s.box === m.name);
-      rows.push(
-        <div key={m.name} data-bd-line="">
-          <div>
-            <MachineLine machine={m} />
-            {m.ok && (
-              <small>
-                {gt`${{ agents: m.agents }} agents / ${{ ports: m.ports }} ports`}{" "}
-                {sample?.latencyMs != null
-                  ? gt`Round trip ${{ ms: Math.round(sample.latencyMs) }} ms`
-                  : null}
-              </small>
-            )}
-          </div>
-          {m.local ? (
-            <Link to="/machines" hash="processes" data-bd-action="">
-              <T>Processes</T> ↗
-            </Link>
-          ) : (
-            <External url={m.url} label={gt`Open`} />
-          )}
-        </div>,
-      );
-    }
-  if (procs.data)
-    for (const p of procs.data) {
-      if (!matches(p.pid, p.name, p.cwd, p.user, p.tags)) continue;
+  if (tasks)
+    for (const p of tasks.toSorted((a, b) =>
+      sort === "mem" ? (b.mem ?? -1) - (a.mem ?? -1) : (b.cpu ?? -1) - (a.cpu ?? -1),
+    )) {
+      if (
+        !matches(p.pid, p.name, p.cwd, p.user, p.tags, p.kind, p.folder) ||
+        (pid && query === pid && String(p.pid) !== pid)
+      )
+        continue;
       const key = p.pid + "-" + p.startTicks;
       const force = sent.includes(key);
       const name = p.name + " (" + p.pid + ")";
@@ -261,37 +251,82 @@ function Records({ section, pid }: { section: string; pid: string }) {
           <span>
             {name}
             <small>
-              {p.user} {p.cwd} {p.tags?.join(", ")}
+              {p.user} {p.cwd ?? p.folder} {p.kind ?? p.tags?.join(", ")}{" "}
+              {p.age != null ? duration(p.age) : ""}
             </small>
           </span>
           <div data-bd-actions="">
-            <span>{gt`${{ cpu: p.cpu.toFixed(1) }}% CPU`}</span>
-            <span>{gt`${{ memory: Math.round(p.mem / 1048576) }} MiB`}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={p.pid <= 1 || !p.startTicks}
-              onClick={() =>
-                setAction({
-                  title: force ? gt`Force stop` : gt`Stop`,
-                  question: force
-                    ? gt`Force stop ${{ name }} immediately? Unsaved work will be lost.`
-                    : gt`Ask ${{ name }} to stop? This can interrupt active work.`,
-                  path: "proc/kill",
-                  body: {
-                    pid: p.pid,
-                    startTicks: p.startTicks,
-                    signal: force ? "SIGKILL" : "SIGTERM",
-                  },
-                  ...(!force ? { term: key } : {}),
-                })
-              }
-            >
-              {force ? gt`Force stop` : gt`Stop`}
-            </Button>
+            <span>{p.cpu != null ? gt`${{ cpu: p.cpu.toFixed(1) }}% CPU` : missing}</span>
+            <span>{p.mem != null ? bytes(p.mem) : missing}</span>
+            {local && p.threadId && (
+              <Button variant="ghost" size="sm" onClick={() => open(p.threadId!)}>
+                <T>Open thread</T>
+              </Button>
+            )}
+            {local && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={p.pid <= 1 || !p.startTicks || p.protected === true}
+                onClick={() =>
+                  setAction({
+                    title: force ? gt`Force stop` : gt`Stop`,
+                    question: force
+                      ? gt`Force stop ${{ name }} immediately? Unsaved work will be lost.`
+                      : gt`Ask ${{ name }} to stop? This can interrupt active work.`,
+                    path: "proc/kill",
+                    body: {
+                      pid: p.pid,
+                      startTicks: p.startTicks,
+                      signal: force ? "SIGKILL" : "SIGTERM",
+                    },
+                    ...(!force ? { term: key } : {}),
+                  })
+                }
+              >
+                {force ? gt`Force stop` : gt`Stop`}
+              </Button>
+            )}
           </div>
         </div>,
       );
+    }
+  if (selected && section === "ports")
+    for (const p of selected.ports ?? []) {
+      if (matches(p.port, p.pid, p.name, p.protocol))
+        rows.push(
+          <div key={p.protocol + p.port} data-bd-line="">
+            <span>
+              {p.port} / {p.name} {p.protocol}
+            </span>
+            {p.pid != null && (
+              <Link
+                data-bd-action=""
+                to="/machines"
+                hash={machineHash("processes", id, p.pid)}
+              >{gt`Process ${{ pid: p.pid }}`}</Link>
+            )}
+          </div>,
+        );
+    }
+  if (selected && section === "docker")
+    for (const c of selected.containers ?? []) {
+      if (matches(c.name, c.state))
+        rows.push(
+          <div key={c.id} data-bd-line="">
+            {c.name}
+            <small>{c.state}</small>
+          </div>,
+        );
+    }
+  if (selected && section === "failures")
+    for (const name of selected.failedServices ?? []) {
+      if (matches(name))
+        rows.push(
+          <div key={name} data-bd-line="">
+            {name}
+          </div>,
+        );
     }
   if (ports.data)
     for (const p of ports.data.toSorted((a, b) =>
@@ -380,6 +415,19 @@ function Records({ section, pid }: { section: string; pid: string }) {
           >{gt`Port ${{ port }} is mirrored without a password`}</div>,
         );
   }
+  const unknown =
+    selected &&
+    (section === "processes"
+      ? selected.processes
+      : section === "ports"
+        ? selected.ports
+        : section === "docker"
+          ? selected.containers
+          : selected.failedServices) == null;
+  if (scoped && !selected)
+    return id.startsWith("legacy-") ? <p>{missing}</p> : <ReadState result={detail} />;
+  if (selected && section === "device")
+    return <DevicePanel machine={selected.machine} section={section} />;
   const options =
     section === "processes"
       ? [
@@ -399,6 +447,7 @@ function Records({ section, pid }: { section: string; pid: string }) {
           : [];
   return (
     <>
+      {selected && <DevicePanel machine={selected.machine} section={section} />}
       <div data-bd-tools="">
         <div className="min-w-0 flex-1">
           <Input
@@ -435,11 +484,13 @@ function Records({ section, pid }: { section: string; pid: string }) {
           </Button>
         )}
       </div>
-      <ReadState result={resource} />
+      {section === "boxes" ? <FleetList filter={query} /> : <ReadState result={resource} />}
       <p data-bd-muted="" role="status">
         {notice}
       </p>
-      {resource.at && !rows.length ? (
+      {unknown ? (
+        <p>{missing}</p>
+      ) : resource.at && !rows.length ? (
         <p className="py-6" data-bd-muted="">
           {query
             ? gt`No matches. Clear the filter to see everything.`
@@ -489,7 +540,11 @@ export function Machines() {
     ["apps", gt`Services`],
     ["net", gt`Network`],
   ] as const;
-  const section = tabs.find((t) => t[0] === name)?.[0] ?? "boxes";
+  const machine = new URLSearchParams(params).get("machine") ?? "";
+  const section =
+    machine && (name === "device" || name === "failures")
+      ? name
+      : (tabs.find((t) => t[0] === name)?.[0] ?? "boxes");
   return (
     <main data-bd-content="">
       <DeckBar />
@@ -504,7 +559,12 @@ export function Machines() {
             </Link>
           ))}
         </nav>
-        <Records section={section} key={hash} pid={new URLSearchParams(params).get("pid") ?? ""} />
+        <Records
+          id={machine}
+          section={section}
+          key={hash}
+          pid={new URLSearchParams(params).get("pid") ?? ""}
+        />
       </div>
     </main>
   );

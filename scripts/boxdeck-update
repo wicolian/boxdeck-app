@@ -65,7 +65,7 @@ fi
 git merge-base --is-ancestor "$target" HEAD
 echo "Candidate $(git rev-parse HEAD) from $source_sha on $tag ($target)"
 vp i --frozen-lockfile
-(cd apps/web && vp build)
+(cd apps/web && APP_VERSION="${tag#v}" vp build)
 git diff --exit-code --stat
 vp run check:changed "$target" --concurrency 2 --compact
 cd apps/web/dist

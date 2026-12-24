@@ -56,7 +56,15 @@ export interface Machine {
   url: string;
   agents: number;
   ports: number;
-  health?: { cpu?: number; memUsed?: number; memTotal?: number; diskPct?: number };
+  health?: {
+    cpu?: number;
+    memUsed?: number;
+    memTotal?: number;
+    diskUsed?: number;
+    diskTotal?: number;
+    uptime?: number;
+    diskPct?: number;
+  };
 }
 export function useThreadOpener() {
   const environmentId = usePrimaryEnvironmentId();

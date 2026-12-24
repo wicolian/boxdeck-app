@@ -18,12 +18,13 @@ import {
   type MindData,
   type Live,
   type Limits,
-  type Machine,
 } from "./data";
+import { useFleet, DeviceStatus, machineHash, type Device } from "./Fleet";
 import { ReadState } from "./Summary";
 import "./mind.css";
 
 interface Scene {
+  setMachines?: (machines: Device[]) => void;
   setData: (data: MindData) => void;
   setLive: (data: Live) => void;
   setLimits: (data: Limits) => void;
@@ -45,12 +46,14 @@ function loadScene(): Promise<Module> {
   return import(/* @vite-ignore */ url);
 }
 function Sky({
+  machines,
   data,
   live,
   limits,
   shape,
   focus,
 }: {
+  machines: Device[] | undefined;
   data: MindData;
   live?: Live | undefined;
   limits?: Limits | undefined;
@@ -109,6 +112,10 @@ function Sky({
   useEffect(() => {
     if (limits) scene?.setLimits(limits);
   }, [scene, limits]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- update the machine projection when a sampler replies
+  useEffect(() => {
+    if (machines) scene?.setMachines?.(machines);
+  }, [scene, machines]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- change the renderer's projection
   useEffect(() => scene?.setShape(shape), [scene, shape]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follow the highlighted search result
@@ -139,7 +146,7 @@ export function Mind() {
   const history = useDeck<MindData>("mind", 60000);
   const live = useDeck<Live>("mind/live", 2000);
   const limits = useDeck<Limits>("limits", 60000);
-  const machines = useDeck<Machine[]>("boxes");
+  const machines = useFleet();
   const [list, setList] = useState(false);
   const [query, setQuery] = useState("");
   const hash = useLocation({ select: (l) => l.hash });
@@ -179,6 +186,7 @@ export function Mind() {
       <section data-bd-sky="">
         {data?.threads.length && visible ? (
           <Sky
+            machines={machines.data?.machines}
             data={data}
             live={current}
             limits={limits.data}
@@ -246,17 +254,20 @@ export function Mind() {
           </Link>
         </nav>
       </div>
+      <div data-bd-fleet="">
+        {machines.data?.machines.map((m) => (
+          <Link key={m.id} to="/machines" hash={machineHash("device", m.id)}>
+            <DeviceStatus machine={m} />
+          </Link>
+        ))}
+        {machines.error && <ReadState result={machines} />}
+      </div>
       <div data-bd-notice="">
         {live.error && <ReadState result={live} />}
         {history.error && <ReadState result={history} />}
         {current?.stale && (
           <p>{gt`Last updated ${{ time: new Date(now).toLocaleTimeString() }}`}</p>
         )}
-        {machines.data
-          ?.filter((m) => !m.ok)
-          .map((m) => (
-            <Link to="/machines" key={m.name}>{gt`${{ name: m.name }} is offline`}</Link>
-          ))}
         {waits[0] && (
           <button data-bd-amber="" onClick={() => open(waits[0]!.threadId)}>
             <span>

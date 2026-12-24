@@ -108,3 +108,17 @@
     min-height: 44px;
   }
 }
+[data-bd-device] dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+  gap: 16px;
+  padding-block: 24px;
+}
+[data-bd-device] dt {
+  font-size: 13px;
+  color: var(--bd-muted);
+  margin-bottom: 5px;
+}
+[data-bd-device] dd {
+  font-weight: 500;
+}
