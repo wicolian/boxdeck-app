@@ -17,6 +17,7 @@ export interface Review {
   state: ReviewState;
   since: number | null;
   head: string | null;
+  headPushedAt: number | null;
   round: number | null;
   threadId: string | null;
   verdict: "approved" | "changesRequested" | "commented" | "failed" | null;

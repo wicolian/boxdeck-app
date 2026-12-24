@@ -2,10 +2,10 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #020915;
-  color: #edf5ff;
-  --bd-muted: #b0c7e0;
-  --bd-amber: #ffbf64;
+  background: #01060d;
+  color: #f4f9ff;
+  --bd-muted: #9ab1cd;
+  --bd-amber: #ffbd6e;
   --bd-edge: max(24px, 2.2vw);
   --bd-bottom: max(18px, env(safe-area-inset-bottom));
 }
@@ -31,7 +31,7 @@
 }
 [data-bd-north] {
   position: absolute;
-  inset: max(14px, env(safe-area-inset-top)) max(var(--bd-edge), env(safe-area-inset-right)) auto
+  inset: var(--bd-bar) max(var(--bd-edge), env(safe-area-inset-right)) auto
     max(var(--bd-edge), env(safe-area-inset-left));
   display: flex;
   justify-content: space-between;
@@ -158,15 +158,6 @@
   [data-bd-north] nav {
     gap: 0;
   }
-  [data-bd-north] nav {
-    display: grid;
-    grid-template-columns: repeat(4, 44px);
-  }
-  [data-bd-north] button {
-    grid-column: 1/-1;
-    margin: 0;
-    text-align: right;
-  }
   [data-bd-shapes] {
     gap: 10px;
   }
@@ -182,7 +173,7 @@
 }
 [data-bd-fleet] {
   position: absolute;
-  top: calc(62px + env(safe-area-inset-top));
+  top: calc(48px + var(--bd-bar));
   right: max(var(--bd-edge), env(safe-area-inset-right));
   font-size: 13px;
   text-align: right;
@@ -221,7 +212,7 @@
 }
 [data-bd-side] {
   position: absolute;
-  top: 74px;
+  top: calc(20px + var(--bd-bar));
   right: var(--bd-edge);
   bottom: 92px;
   width: min(390px, calc(100% - 32px));

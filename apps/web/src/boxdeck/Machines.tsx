@@ -11,7 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../components/ui/dialog";
-import { DeckBar } from "./Shell";
+
 import {
   DevicePanel,
   FleetList,
@@ -558,7 +558,6 @@ export function Machines() {
       : (tabs.find((t) => t[0] === name)?.[0] ?? "boxes");
   return (
     <main data-bd-content="">
-      <DeckBar />
       <div data-bd-page="">
         <h1>
           <T>Machines</T>

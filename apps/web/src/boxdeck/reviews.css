@@ -151,3 +151,20 @@
     font-size: 26px;
   }
 }
+[data-bd-verdict="needsYou"] h2 {
+  color: var(--bd-amber);
+}
+[data-bd-inbox] h1 {
+  overflow-wrap: anywhere;
+}
+[data-bd-inbox] > p[data-bd-muted],
+[data-bd-inbox] > p[data-bd-amber] {
+  margin-bottom: 18px;
+}
+[data-bd-finding] summary span {
+  flex-shrink: 0;
+}
+[data-bd-review] > span {
+  white-space: nowrap;
+  max-width: none;
+}

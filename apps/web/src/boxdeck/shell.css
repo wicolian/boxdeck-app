@@ -1,5 +1,5 @@
 :root {
-  --bd-cool: #006b91;
+  --bd-cool: #205e9c;
   --bd-amber: #995708;
   --bd-canvas: #f3f8fb;
   --bd-ink: #102435;
@@ -8,11 +8,11 @@
   --bd-bar: calc(49px + env(safe-area-inset-top));
 }
 :root.dark {
-  --bd-cool: #51d7fb;
-  --bd-amber: #efb45b;
-  --bd-canvas: #06121f;
-  --bd-ink: #e4f5ff;
-  --bd-muted: #93aec2;
+  --bd-cool: #85c2ff;
+  --bd-amber: #ffbd6e;
+  --bd-canvas: #01060d;
+  --bd-ink: #f4f9ff;
+  --bd-muted: #9ab1cd;
   --bd-faint: #ffffff19;
 }
 [data-bd-bar] {
@@ -22,9 +22,7 @@
   height: var(--bd-bar);
   padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0
     max(16px, env(safe-area-inset-left));
-  background: var(--bd-canvas);
   color: var(--bd-ink);
-  border-bottom: 1px solid var(--bd-faint);
   font-size: 13px;
   font-weight: 500;
   flex: none;
@@ -57,15 +55,6 @@
 [data-bd-tab]:hover {
   color: var(--bd-ink);
 }
-[data-bd-tab][data-current]::after {
-  content: "";
-  position: absolute;
-  bottom: -2px;
-  left: 12px;
-  right: 12px;
-  background: var(--bd-cool);
-  height: 2px;
-}
 [data-bd-tab][data-current] svg {
   color: var(--bd-cool);
 }
@@ -74,7 +63,7 @@
   min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--bd-canvas);
+  background: transparent;
   color: var(--bd-ink);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -114,7 +103,7 @@
   [data-bd-tab] {
     flex-direction: column;
     gap: 3px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.2;
     flex: 1;
     padding-inline: 3px;
@@ -147,37 +136,14 @@
   background: var(--bd-ink);
   box-shadow: 0 0 0 1px var(--bd-canvas);
 }
-[data-bd-machine] {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 44px;
-  font-size: 13px;
-  flex-wrap: wrap;
-}
-[data-bd-machine] span {
-  color: var(--bd-muted);
-}
-[data-bd-machine] b {
-  min-width: 7em;
-}
-@media (max-width: 700px) {
-  [data-bd-machine] {
-    gap: 6px 12px;
-    padding: 9px 0;
-  }
-  [data-bd-machine] b {
-    min-width: 55%;
-  }
-}
 :root.dark:not([data-theme-id]) {
-  --background: #06101a;
-  --sidebar: #081522;
+  --background: #01060d;
+  --sidebar: #040d19;
   --card: #0d1c2b;
   --popover: #0e2132;
-  --primary: #137ca6;
-  --ring: #52dcff;
-  --info: #58d5f7;
+  --primary: #205b9f;
+  --ring: #85c2ff;
+  --info: #85c2ff;
   --sidebar-row-hover: #10283b;
   --sidebar-row-selected: #153246;
 }
@@ -235,5 +201,68 @@
 @media (prefers-reduced-motion: reduce) {
   [data-bd-voice] span {
     transform: none !important;
+  }
+}
+@font-face {
+  font-family: Geist;
+  src: url("/boxdeck-geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+[data-bd-root] {
+  height: 100dvh;
+  min-height: 0;
+  background: var(--bd-canvas);
+  position: relative;
+}
+[data-bd-root="deck"] {
+  background-image:
+    radial-gradient(ellipse 72% 60% at 90% 8%, rgb(46 99 177 / 9%), transparent 70%),
+    radial-gradient(ellipse 64% 52% at 4% 88%, rgb(66 123 195 / 7%), transparent 75%);
+}
+.dark [data-bd-root="deck"] {
+  background-image:
+    radial-gradient(ellipse 58% 35% at 84% 14%, rgb(21 61 114 / 25%), transparent 85%),
+    radial-gradient(ellipse 48% 26% at 104% 12%, rgb(29 83 158 / 20%), transparent 90%),
+    radial-gradient(ellipse 30% 60% at 2% 82%, rgb(19 51 106 / 16%), transparent 90%),
+    radial-gradient(ellipse 48% 20% at 8% 104%, rgb(18 60 126 / 24%), transparent 85%);
+}
+[data-bd-root="mind"] {
+  --bd-ink: #f4f9ff;
+  --bd-muted: #9ab1cd;
+  --bd-cool: #85c2ff;
+  --bd-canvas: #01060d;
+}
+[data-bd-root="mind"] [data-bd-bar] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+}
+[data-bd-bar],
+[data-bd-content] {
+  font-family: Geist, system-ui, sans-serif;
+}
+[data-bd-frame] {
+  height: calc(100dvh - var(--bd-bar));
+  contain: layout;
+  position: relative;
+}
+[data-bd-root="mind"] [data-bd-frame] {
+  height: 100%;
+}
+[data-bd-frame] [data-slot="sidebar-wrapper"],
+[data-bd-frame] [data-slot="sidebar-container"],
+[data-bd-frame] [data-slot="sidebar-inset"] {
+  height: 100% !important;
+  min-height: 0;
+}
+[data-bd-tab][data-current] {
+  font-weight: 620;
+}
+@media (max-width: 370px) {
+  [data-bd-tab] {
+    font-size: 11px;
   }
 }

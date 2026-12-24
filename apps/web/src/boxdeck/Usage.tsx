@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useDeck, type Limits } from "./data";
 import { Meter, ReadState } from "./Summary";
-import { DeckBar } from "./Shell";
+
 import "./pages.css";
 
 interface Cost {
@@ -21,7 +21,6 @@ export function Usage() {
   const total = cost.data?.rows.reduce((sum, row) => sum + row.usd, 0);
   return (
     <main data-bd-content="">
-      <DeckBar />
       <div data-bd-page="">
         <h1>
           <T>Usage</T>

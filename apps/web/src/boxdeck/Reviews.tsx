@@ -10,7 +10,7 @@ import {
 import { T, useGT } from "gt-react";
 import { ReviewActions } from "./ReviewActions";
 import { useDeck, useThreadOpener } from "./data";
-import { DeckBar } from "./Shell";
+
 import { ReadState } from "./Summary";
 import { useReviews, type Review, type ReviewIndex } from "./reviewData";
 import "./pages.css";
@@ -32,6 +32,12 @@ function Metadata({ row }: { row: Review }) {
 function Status({ row, now }: { row: Review; now: number }) {
   const gt = useGT();
   const verdict = row.verdict;
+  if (row.state === "needsYou") {
+    if (row.reason === "reviewerFailed") return gt`Reviewer failed`;
+    if (row.reason === "approve") return gt`Approve?`;
+    if (row.reason === "decide") return gt`Decide`;
+    return gt`Needs you`;
+  }
   if (row.state === "reviewing")
     return row.since
       ? gt`Reviewing ${{ minutes: Math.max(0, Math.floor((now - row.since) / 60000)) }} min`
@@ -41,7 +47,7 @@ function Status({ row, now }: { row: Review; now: number }) {
   if (verdict === "failed") return gt`Failed`;
   if (verdict === "approved") return gt`Approved`;
   if (verdict === "changesRequested") return gt`Changes asked`;
-  return row.state === "needsYou" ? gt`Needs you` : gt`Reviewed`;
+  return gt`Reviewed`;
 }
 function Inbox({ index }: { index: ReviewIndex }) {
   const gt = useGT();
@@ -89,7 +95,7 @@ function Inbox({ index }: { index: ReviewIndex }) {
                 {row.state === "waiting" && row.reason ? (
                   <p>{row.reason}</p>
                 ) : row.state === "needsYou" || row.verdict === "changesRequested" ? (
-                  <p>{row.sentence ?? row.reason}</p>
+                  <p>{row.sentence}</p>
                 ) : null}
               </Link>
             ))}
@@ -120,6 +126,7 @@ function ReviewPage({
     row?.url && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/i.test(row.url)
       ? row.url
       : null;
+  const gt = useGT();
   const findings = row?.findings;
   const latest = index.reviews.find((item) => item.id === id);
   return (
@@ -133,12 +140,14 @@ function ReviewPage({
         <>
           <h1>{row.title ?? row.repo + " #" + row.number}</h1>
           <Metadata row={row} />
-          <section data-bd-verdict="">
+          <section data-bd-verdict={row.state}>
             <h2>
               <Status row={row} now={index.t} />
             </h2>
             {row.sentence && <p>{row.sentence}</p>}
-            {row.reason && row.reason !== row.sentence && <p data-bd-muted="">{row.reason}</p>}
+            {row.state === "waiting" && row.reason && row.reason !== row.sentence && (
+              <p data-bd-muted="">{row.reason}</p>
+            )}
           </section>
           {findings?.length ? (
             <section>
@@ -148,11 +157,17 @@ function ReviewPage({
               {findings.map((f) => (
                 <details key={f.number} data-bd-finding="">
                   <summary>
-                    <span>{f.severity}</span>
+                    <span>
+                      {f.severity === "P1"
+                        ? gt`Must fix`
+                        : f.severity === "P2"
+                          ? gt`Should fix`
+                          : f.severity}
+                    </span>
                     <bdi>{f.text.split("\n")[0]}</bdi>
                     <ChevronRightIcon size={16} />
                   </summary>
-                  {f.file && <code>{f.file}</code>}
+                  <code>{[f.severity, f.file].filter(Boolean).join(" / ")}</code>
                   <p>{f.text}</p>
                 </details>
               ))}
@@ -189,6 +204,7 @@ function ReviewPage({
             )}
           </nav>
           <ReviewActions
+            now={index.t}
             row={row}
             waiting={index.reviews.filter((item) => item.state === "waiting")}
             refresh={() => {
@@ -219,9 +235,16 @@ export function Reviews() {
   );
   return (
     <main data-bd-content="">
-      <DeckBar />
       <div data-bd-page="" data-bd-inbox="">
-        <ReadState result={result} />
+        {!result.at && !result.error ? (
+          <div role="status">
+            <h1>
+              <T>Loading reviews…</T>
+            </h1>
+          </div>
+        ) : (
+          <ReadState result={result} />
+        )}
         {index?.enabled === false && (
           <>
             <h1>
@@ -242,7 +265,7 @@ export function Reviews() {
             {index.stale && (
               <p data-bd-muted="">
                 {index.checkedAt
-                  ? gt`GitHub is unreachable. Last updated ${{ time: new Date(index.checkedAt).toLocaleString() }}.`
+                  ? gt`GitHub is unreachable. Last checked ${{ minutes: Math.max(0, Math.floor((index.t - index.checkedAt) / 60000)) }} min ago.`
                   : gt`GitHub is unreachable. Try again shortly.`}
               </p>
             )}

@@ -15,11 +15,13 @@ import { deck } from "./data";
 
 export function ReviewActions({
   row,
+  now,
   waiting,
   refresh,
   stale,
 }: {
   row: Review;
+  now: number;
   waiting: Review[];
   refresh: () => void;
   stale: boolean;
@@ -88,7 +90,7 @@ export function ReviewActions({
           <Button
             disabled={busy}
             onClick={() => {
-              setNote("");
+              setNote("LGTM");
               setPending(row);
             }}
           >
@@ -148,7 +150,7 @@ export function ReviewActions({
           if (!value && !busy) setPending(null);
         }}
       >
-        <DialogPopup>
+        <DialogPopup initialFocus={false}>
           <DialogPanel>
             <DialogTitle>
               <T>Approve this version?</T>
@@ -157,9 +159,13 @@ export function ReviewActions({
             {pending && (
               <>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {pending.repo} #{pending.number}
+                  {pending.repo} #{pending.number} / <code>{pending.head?.slice(0, 10)}</code>
                 </p>
-                <p className="my-4 text-sm">{gt`GitHub will record your approval on commit ${{ sha: pending.head?.slice(0, 10) ?? "" }}.`}</p>
+                <p className="my-4 text-sm">
+                  {pending.headPushedAt
+                    ? gt`This approves the version pushed ${{ minutes: Math.max(0, Math.floor((now - pending.headPushedAt) / 60000)) }} min ago. If the author has pushed again, nothing is approved.`
+                    : gt`If the author has pushed again, nothing is approved.`}
+                </p>
                 <label className="grid gap-2 text-sm">
                   <T>Approval message</T>
                   <Textarea

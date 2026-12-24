@@ -1,16 +1,9 @@
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { useReviews, type Review } from "./reviewData";
-import { JarvisButton } from "./Jarvis";
+
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import {
-  ArrowUpRightIcon,
-  CornerDownRightIcon,
-  MessagesSquareIcon,
-  ServerIcon,
-  SettingsIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, CornerDownRightIcon, SettingsIcon } from "lucide-react";
 import { Dialog, DialogPopup, DialogTitle, DialogPanel } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import {
@@ -238,9 +231,6 @@ export function Mind() {
   const data = history.data;
   return (
     <main data-bd-content="" data-bd-mind="">
-      <div data-bd-ask="">
-        <JarvisButton />
-      </div>
       <section data-bd-sky="">
         {data?.threads.length && visible ? (
           <Sky
@@ -299,15 +289,6 @@ export function Mind() {
           <button onClick={() => setList(true)}>
             {current ? gt`${{ count: running.length }} working` : gt`Find threads`}
           </button>
-          <Link data-bd-glyph="" to="/reviews" aria-label={gt`Reviews`}>
-            <PullRequestGlyph.pullRequest size={18} />
-          </Link>
-          <Link data-bd-glyph="" to="/" hash="work" aria-label={gt`Work`} title={gt`Work`}>
-            <MessagesSquareIcon size={18} />
-          </Link>
-          <Link data-bd-glyph="" to="/machines" aria-label={gt`Machines`} title={gt`Machines`}>
-            <ServerIcon size={18} />
-          </Link>
           <Link
             data-bd-glyph=""
             to="/settings/general"
