@@ -1,3 +1,5 @@
+import { isHomeDraftOpen } from "../homeDraft";
+import { askJarvis } from "../boxdeck/Jarvis";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -2128,6 +2130,43 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  actionItems.push({
+    kind: "action",
+    value: "boxdeck:jarvis",
+    title: gt`Ask Jarvis`,
+    searchTerms: ["jarvis", "voice", "ask"],
+    icon: <ChartNoAxesColumnIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      askJarvis();
+    },
+  });
+  actionItems.push({
+    kind: "action",
+    value: "boxdeck:work",
+    title: gt`Open Work`,
+    searchTerms: ["work", "threads"],
+    icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      if (!isHomeDraftOpen(router)) await navigate({ to: "/", hash: "work" });
+    },
+  });
+  for (const [to, title, terms] of [
+    ["/mind", gt`Open Mind`, ["agents", "mind", "boxdeck"]],
+    ["/machines", gt`Open machines`, ["ports", "docker", "processes", "services", "machines"]],
+    ["/reviews", gt`Open reviews`, ["reviews", "queue", "reviewer"]],
+    ["/limits", gt`Open account limits`, ["limits", "pace", "usage", "cost"]],
+  ] as const) {
+    actionItems.push({
+      kind: "action",
+      value: "boxdeck:" + to,
+      searchTerms: [...terms],
+      title,
+      icon: <ChartNoAxesColumnIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to });
+      },
+    });
+  }
   actionItems.push({
     kind: "action",
     value: "action:usage",

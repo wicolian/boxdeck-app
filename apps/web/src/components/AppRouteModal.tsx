@@ -1,3 +1,4 @@
+import { WorkControls } from "../boxdeck/Shell";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { T, useGT } from "gt-react";
 import { XIcon } from "lucide-react";
@@ -184,21 +185,24 @@ function blurFocusedWithin(container: HTMLElement | null) {
 export function AppRouteModalClose() {
   const gt = useGT();
   return (
-    <SharedTooltipTrigger
-      render={
-        <DialogPrimitive.Close
-          aria-label={gt`Close`}
-          render={<Button size="icon-sm" variant="ghost" />}
-        />
-      }
-      label={
-        <>
-          <T>Close (Esc)</T>
-        </>
-      }
-      side="bottom"
-    >
-      <XIcon />
-    </SharedTooltipTrigger>
+    <>
+      <WorkControls />
+      <SharedTooltipTrigger
+        render={
+          <DialogPrimitive.Close
+            aria-label={gt`Close`}
+            render={<Button size="icon-sm" variant="ghost" />}
+          />
+        }
+        label={
+          <>
+            <T>Close (Esc)</T>
+          </>
+        }
+        side="bottom"
+      >
+        <XIcon />
+      </SharedTooltipTrigger>
+    </>
   );
 }
